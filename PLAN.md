@@ -22,16 +22,18 @@ The goal of this round is one result: all three houses send live data to the ser
 - [x] Create the GitHub repo with folders `house-a`, `house-b`, `house-c`, `gateway`, `thingsboard`; put the team agreement in the README; invite Max and Ajdin.
 - [x] Share this plan with Max and Ajdin.
 - [ ] Pick the paper editor with the team.
+- [x] Gateway template for all three laptops: `gateway/` with JSON configs, serial converters and a setup guide for Windows and macOS.
+- [x] House B single use case (phase 3): dashboard `thingsboard/dashboards/house_b_storage.json` with live values and `setMode` buttons, tested end to end.
 
-**Everyone, for their own house** (Max: A, Julian: B, Ajdin: C)
+**Everyone, for their own house** (Max: A, Julian: B, Ajdin: C). Tick a box when all three are done; mark your own house with e.g. **B ✓**.
 
-- [ ] Accept the GitHub invite (check your email or github.com/notifications) and clone the repo: `git clone https://github.com/hochschule-jz/smart-grid`
-- [ ] Write the Arduino sketch: read the sensors and print one JSON line every 5 s at 9600 baud, using the keys from the team agreement.
-- [ ] Check it in the Arduino Serial Monitor before anything else.
-- [ ] Install the ThingsBoard IoT Gateway natively on the laptop (`pip3 install thingsboard-gateway`) and enable its serial connector for the Arduino's USB port.
-- [ ] In ThingsBoard, open **Devices**, copy the access token of your own gateway (`gateway-a`, `gateway-b`, `gateway-c`) and put it in the gateway config with host `100.89.213.30`, port `1883`.
-- [ ] Done when: your house device appears in ThingsBoard and **Latest telemetry** updates every 5 s.
-- [ ] Commit the sketch to your house folder (`sketch/`) and a copy of the gateway config named `tb_gateway.example.json` with the token replaced by `YOUR_GATEWAY_TOKEN` (gateway 3.x uses JSON; YAML is deprecated). The real `tb_gateway.json` stays on your laptop; `.gitignore` blocks it.
+- [ ] Accept the GitHub invite (check your email or github.com/notifications) and clone the repo: `git clone https://github.com/hochschule-jz/smart-grid` **B ✓**
+- [ ] Write the Arduino sketch: read the sensors and print one JSON line every 5 s at 9600 baud, using the keys from the team agreement. **B ✓**
+- [ ] Check it in the Arduino Serial Monitor before anything else. **B ✓**
+- [ ] Install the ThingsBoard IoT Gateway natively on the laptop (`pip3 install thingsboard-gateway`) and enable its serial connector for the Arduino's USB port. Setup: [gateway/README.md](gateway/README.md). **B ✓**
+- [ ] In ThingsBoard, open **Devices**, copy the access token of your own gateway (`gateway-a`, `gateway-b`, `gateway-c`) and put it in the gateway config with host `100.89.213.30`, port `1883`. **B ✓**
+- [ ] Done when: your house device appears in ThingsBoard and **Latest telemetry** updates every 5 s. **B ✓**
+- [ ] Commit the sketch to your house folder (`sketch/`) and a copy of the gateway config named `tb_gateway.example.json` with the token replaced by `YOUR_GATEWAY_TOKEN` (gateway 3.x uses JSON; YAML is deprecated). The real `tb_gateway.json` stays on your laptop; `.gitignore` blocks it. **B ✓**
 
 **Ajdin, in addition**
 
