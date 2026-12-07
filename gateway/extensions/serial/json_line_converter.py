@@ -49,15 +49,15 @@ class JsonLineUplinkConverter(Converter):
         converted = ConvertedData(self.__device_name, self.__device_type)
         if not text or text.startswith('#'):
             if text:
-                self._log.debug("%s: %s", self.__device_name, text)
+                self._log.debug("%s: %s", self.__device_name, ascii(text))
             return converted
         try:
             payload = json.loads(text)
         except ValueError:
-            self._log.warning("%s: skipped line that is not JSON: %r", self.__device_name, text)
+            self._log.warning("%s: skipped line that is not JSON: %s", self.__device_name, ascii(text))
             return converted
         if not isinstance(payload, dict):
-            self._log.warning("%s: skipped JSON that is not an object: %r", self.__device_name, text)
+            self._log.warning("%s: skipped JSON that is not an object: %s", self.__device_name, ascii(text))
             return converted
 
         telemetry = {}
