@@ -27,13 +27,13 @@ The goal of this round is one result: all three houses send live data to the ser
 
 **Everyone, for their own house** (Max: A, Julian: B, Ajdin: C). Tick a box when all three are done; mark your own house with e.g. **B ✓**.
 
-- [ ] Accept the GitHub invite (check your email or github.com/notifications) and clone the repo: `git clone https://github.com/hochschule-jz/smart-grid` **B ✓**
-- [ ] Write the Arduino sketch: read the sensors and print one JSON line every 5 s at 9600 baud, using the keys from the team agreement. **B ✓**
-- [ ] Check it in the Arduino Serial Monitor before anything else. **B ✓**
-- [ ] Install the ThingsBoard IoT Gateway natively on the laptop (`pip3 install thingsboard-gateway`) and enable its serial connector for the Arduino's USB port. Setup: [gateway/README.md](gateway/README.md). **B ✓**
-- [ ] In ThingsBoard, open **Devices**, copy the access token of your own gateway (`gateway-a`, `gateway-b`, `gateway-c`) and put it in the gateway config with host `100.89.213.30`, port `1883`. **B ✓**
-- [ ] Done when: your house device appears in ThingsBoard and **Latest telemetry** updates every 5 s. **B ✓**
-- [ ] Commit the sketch to your house folder (`sketch/`) and a copy of the gateway config named `tb_gateway.example.json` with the token replaced by `YOUR_GATEWAY_TOKEN` (gateway 3.x uses JSON; YAML is deprecated). The real `tb_gateway.json` stays on your laptop; `.gitignore` blocks it. **B ✓**
+- [ ] Accept the GitHub invite (check your email or github.com/notifications) and clone the repo: `git clone https://github.com/hochschule-jz/smart-grid` **A ✓** **B ✓**
+- [ ] Write the Arduino sketch: read the sensors and print one JSON line every 5 s at 9600 baud, using the keys from the team agreement. **A ✓** **B ✓**
+- [ ] Check it in the Arduino Serial Monitor before anything else. **A ✓** **B ✓**
+- [ ] Install the ThingsBoard IoT Gateway natively on the laptop (`pip3 install thingsboard-gateway`) and enable its serial connector for the Arduino's USB port. Setup: [gateway/README.md](gateway/README.md). **A ✓** **B ✓**
+- [ ] In ThingsBoard, open **Devices**, copy the access token of your own gateway (`gateway-a`, `gateway-b`, `gateway-c`) and put it in the gateway config with host `100.89.213.30`, port `1883`. **A ✓** **B ✓**
+- [ ] Done when: your house device appears in ThingsBoard and **Latest telemetry** updates every 5 s. **A ✓** **B ✓**
+- [ ] Commit the sketch to your house folder (`sketch/`) and a copy of the gateway config named `tb_gateway.example.json` with the token replaced by `YOUR_GATEWAY_TOKEN` (gateway 3.x uses JSON; YAML is deprecated). The real `tb_gateway.json` stays on your laptop; `.gitignore` blocks it. **A ✓** **B ✓**
 
 **Ajdin, in addition**
 
