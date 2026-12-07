@@ -62,7 +62,8 @@ more than a day, plan B is a small shared Python script (serial in, MQTT out).
 
 Gateway access tokens and passwords stay on your own laptop. `.gitignore` blocks the real gateway config
 (`tb_gateway.yaml` / `tb_gateway.json`), any file with `token` or `secret` in its name, `.env` files and `local/` folders.
-Commit a copy named `tb_gateway.example.yaml` with the token replaced by `YOUR_GATEWAY_TOKEN`. If a token is ever pushed, tell Julian so the
+Commit a copy named `tb_gateway.example.json` with the token replaced by `YOUR_GATEWAY_TOKEN`
+(gateway 3.x uses JSON; YAML is deprecated). Setup steps: [gateway/README.md](gateway/README.md). If a token is ever pushed, tell Julian so the
 gateway's credentials can be regenerated in ThingsBoard.
 
 ## Your first task

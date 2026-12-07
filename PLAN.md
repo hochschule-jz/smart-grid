@@ -31,7 +31,7 @@ The goal of this round is one result: all three houses send live data to the ser
 - [ ] Install the ThingsBoard IoT Gateway natively on the laptop (`pip3 install thingsboard-gateway`) and enable its serial connector for the Arduino's USB port.
 - [ ] In ThingsBoard, open **Devices**, copy the access token of your own gateway (`gateway-a`, `gateway-b`, `gateway-c`) and put it in the gateway config with host `100.89.213.30`, port `1883`.
 - [ ] Done when: your house device appears in ThingsBoard and **Latest telemetry** updates every 5 s.
-- [ ] Commit the sketch to your house folder (`sketch/`) and a copy of the gateway config named `tb_gateway.example.yaml` with the token replaced by `YOUR_GATEWAY_TOKEN`. The real `tb_gateway.yaml` stays on your laptop; `.gitignore` blocks it.
+- [ ] Commit the sketch to your house folder (`sketch/`) and a copy of the gateway config named `tb_gateway.example.json` with the token replaced by `YOUR_GATEWAY_TOKEN` (gateway 3.x uses JSON; YAML is deprecated). The real `tb_gateway.json` stays on your laptop; `.gitignore` blocks it.
 
 **Ajdin, in addition**
 
