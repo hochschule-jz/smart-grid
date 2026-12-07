@@ -1,0 +1,30 @@
+{
+  "name": "Arduino Serial",
+  "logLevel": "INFO",
+  "uplinkQueueSize": 1000,
+  "devices": [
+    {
+      "name": "house-a-producer",
+      "type": "smart-house",
+      "port": "COM5",
+      "baudrate": 9600,
+      "delimiter": "\n",
+      "converter": "JsonLineUplinkConverter",
+      "downlink_converter": "JsonLineDownlinkConverter",
+      "serverSideRpc": [
+        {
+          "method": "setLed",
+          "withResponse": false
+        },
+        {
+          "method": "setMode",
+          "withResponse": false
+        },
+        {
+          "method": "setCharging",
+          "withResponse": false
+        }
+      ]
+    }
+  ]
+}

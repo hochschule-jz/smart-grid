@@ -26,6 +26,7 @@ __pycache__/
 venv/
 
 # Arduino / IDEs
+.pio/
 build/
 .vscode/
 .idea/
