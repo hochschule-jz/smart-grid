@@ -1,0 +1,35 @@
+# Secrets: gateway tokens, credentials, local overrides
+.env
+.env.*
+*.secret
+*.secret.*
+*secret*.json
+*token*
+!**/README.md
+credentials*
+tb_gateway.json
+tb_gateway.yaml
+gateway/**/local/
+house-*/gateway/local/
+*.pem
+*.key
+
+# ThingsBoard gateway runtime files
+logs/
+*.log
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Arduino / IDEs
+build/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
