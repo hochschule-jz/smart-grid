@@ -10,6 +10,7 @@ The shared ThingsBoard server is live, so each of us can now connect our own hou
 - **Access:** through Julian's Tailscale network. Julian shares the machine `umbrel-1` with each teammate. Each teammate gets a tenant admin login in the tenant "Smart Grid".
 - **Verified:** a test device sent telemetry over MQTT and it showed up in ThingsBoard.
 - **Hardware:** all three KS0085 houses are built. House C also has a Keyestudio robot car kit (approved by the lecturers).
+- **Repo:** private GitHub repo [hochschule-jz/smart-grid](https://github.com/hochschule-jz/smart-grid) with folders per house, the team agreement in the README and this plan as PLAN.md. Max and Ajdin are collaborators.
 - **Paper answer for cloud and on-premise:** ThingsBoard runs on-premise (our Pi) and in any cloud as the same Docker image, so both answers are "yes" and we can show it.
 
 ## Next steps
@@ -24,12 +25,13 @@ The goal of this round is one result: all three houses send live data to the ser
 
 **Everyone, for their own house** (Max: A, Julian: B, Ajdin: C)
 
+- [ ] Accept the GitHub invite (check your email or github.com/notifications) and clone the repo: `git clone https://github.com/hochschule-jz/smart-grid`
 - [ ] Write the Arduino sketch: read the sensors and print one JSON line every 5 s at 9600 baud, using the keys from the team agreement.
 - [ ] Check it in the Arduino Serial Monitor before anything else.
 - [ ] Install the ThingsBoard IoT Gateway natively on the laptop (`pip3 install thingsboard-gateway`) and enable its serial connector for the Arduino's USB port.
 - [ ] In ThingsBoard, open **Devices**, copy the access token of your own gateway (`gateway-a`, `gateway-b`, `gateway-c`) and put it in the gateway config with host `100.89.213.30`, port `1883`.
 - [ ] Done when: your house device appears in ThingsBoard and **Latest telemetry** updates every 5 s.
-- [ ] Commit the sketch and the gateway config (without the token) to your folder in the repo.
+- [ ] Commit the sketch to your house folder (`sketch/`) and a copy of the gateway config named `tb_gateway.example.yaml` with the token replaced by `YOUR_GATEWAY_TOKEN`. The real `tb_gateway.yaml` stays on your laptop; `.gitignore` blocks it.
 
 **Ajdin, in addition**
 
