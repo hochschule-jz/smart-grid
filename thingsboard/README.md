@@ -16,5 +16,5 @@ Check exports for credentials before committing.
 
 Import: ThingsBoard > **Dashboards** > **+** > **Import dashboard** > drop the JSON file > **Import**.
 Each dashboard finds its device by name (`house-a-producer` or `house-b-storage`).
-House A's buttons send boolean `setLed` commands and use the Arduino's `led_on` telemetry to disable the button for the current state.
+House A's controls send `setLed` with `true`, `false`, or `"auto"`. Its cards show the physical pin state (`led_on`) and selected control mode (`led_mode`). The button for the selected mode is disabled.
 House B's buttons send `setMode` as a two-way RPC; Charge is disabled at 100 %, Discharge at 0 %, Idle while idle.
