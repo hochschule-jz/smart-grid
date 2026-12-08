@@ -25,6 +25,10 @@ The goal of this round is one result: all three houses send live data to the ser
 - [x] Gateway template for all three laptops: `gateway/` with JSON configs, serial converters and a setup guide for Windows and macOS.
 - [x] House B single use case (phase 3): dashboard `thingsboard/dashboards/house_b_storage.json` with live values and `setMode` buttons, tested end to end.
 
+**Max**
+
+- [x] House A single use case (phase 3) is complete. The [producer dashboard](thingsboard/dashboards/house_a_producer.json) shows live light and production readings. Manual `setLed` controls and automatic LED switching were verified end to end with the physical house and a flashlight.
+
 **Everyone, for their own house** (Max: A, Julian: B, Ajdin: C). Tick a box when all three are done; mark your own house with e.g. **B ✓**.
 
 - [ ] Accept the GitHub invite (check your email or github.com/notifications) and clone the repo: `git clone https://github.com/hochschule-jz/smart-grid` **A ✓** **B ✓**
