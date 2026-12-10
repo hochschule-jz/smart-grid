@@ -1,0 +1,11 @@
+{
+  "id": "0cb38014-774c-462b-9600-f2d600dd02df",
+  "name": "House C EV BLE",
+  "logLevel": "INFO",
+  "deviceName": "ev-car",
+  "address": "48:87:2D:C6:E0:6D",
+  "characteristic": "0000ffe1-0000-1000-8000-00805f9b34fb",
+  "reportStrategy": {
+    "type": "ON_RECEIVED"
+  }
+}

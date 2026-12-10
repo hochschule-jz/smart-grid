@@ -1,0 +1,21 @@
+# Local connector overrides and gateway state outside the ignored gateway/local directory
+/gateway/serial.json
+/gateway/house_c_ev_ble.json
+/gateway/connected_devices.json
+/gateway/logs.json
+/gateway/list.json
+*.local.json
+
+# Local authentication and browser debugging artifacts
+*.jwt
+*.jwt.*
+*.har
+
+# Ad hoc builds and browser previews
+/car/.ev-*-build-*/
+/tests/.dashboard-preview-*/
+*.eep
+*.elf
+*.exe
+*.hex
+*.obj

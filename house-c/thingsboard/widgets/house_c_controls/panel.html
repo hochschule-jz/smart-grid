@@ -1,0 +1,143 @@
+<div class="hc-panel">
+  <header class="hc-header">
+    <div>
+      <p class="hc-context">Smart Grid / Consumer + EV</p>
+      <h1>House C <span>Energy management</span></h1>
+    </div>
+    <div class="hc-connectivity">
+      <span class="hc-pill" data-field="freshness" data-tone="muted">House · unavailable</span>
+      <span class="hc-pill" data-field="gateway" data-tone="muted">Gateway · unknown</span>
+      <span class="hc-sample" data-field="sample-time">Waiting for telemetry</span>
+    </div>
+  </header>
+
+  <div class="hc-workspace">
+    <section class="hc-card hc-controls" aria-label="Operating controls">
+      <h2>Operating controls</h2>
+      <div class="hc-group" role="group" aria-label="Scenario">
+        <h3>Scenario</h3>
+        <div class="hc-scenarios">
+          <button type="button" class="hc-option" data-action="v2h" aria-pressed="false" disabled><strong>V2H</strong><small>Vehicle to home</small></button>
+          <button type="button" class="hc-option" data-action="h2v" aria-pressed="false" disabled><strong>H2V</strong><small>Home to vehicle</small></button>
+          <button type="button" class="hc-option" data-action="auto" aria-pressed="false" disabled><strong>Auto</strong><small>Rule-based</small></button>
+        </div>
+      </div>
+      <div class="hc-group" role="group" aria-label="Manual vehicle presence">
+        <h3>Vehicle <small>Operator confirmed</small></h3>
+        <div class="hc-buttons">
+          <button type="button" data-action="arrive" disabled>Vehicle arrived</button>
+          <button type="button" data-action="depart" disabled>Vehicle departed</button>
+        </div>
+      </div>
+      <div class="hc-group" role="group" aria-label="Simulation controls">
+        <h3>Simulation</h3>
+        <div class="hc-buttons">
+          <button type="button" class="hc-primary" data-action="start" disabled>Start</button>
+          <button type="button" data-action="pause" disabled>Pause</button>
+          <button type="button" data-action="resume" disabled>Resume</button>
+          <button type="button" data-action="stop" disabled>Stop</button>
+          <button type="button" data-action="reset" disabled>Reset</button>
+        </div>
+        <div class="hc-confirm" data-part="confirm" role="group" aria-label="Confirm reset" hidden>
+          <p>Reset SOC to the selected scenario preset and clear this session's energy counters?</p>
+          <div class="hc-buttons">
+            <button type="button" class="hc-primary" data-action="confirm-reset">Reset session</button>
+            <button type="button" data-action="cancel-reset">Cancel</button>
+          </div>
+        </div>
+        <details class="hc-legacy" data-part="legacy" hidden>
+          <summary>H2V charging controls</summary>
+          <div class="hc-buttons">
+            <button type="button" data-action="charge-on" disabled>Charge on</button>
+            <button type="button" data-action="charge-off" disabled>Charge off</button>
+          </div>
+        </details>
+      </div>
+      <p class="hc-command" data-field="command" data-tone="muted" role="status">Controls are available after a fresh House C snapshot.</p>
+    </section>
+
+    <section class="hc-card hc-energy" aria-label="Live simulated energy flow">
+      <header class="hc-card-heading">
+        <div><h2>Energy flow</h2><p>Simulated power</p></div>
+        <span class="hc-pill" data-field="mode" data-tone="muted">Unconfirmed</span>
+      </header>
+      <div class="hc-diagram" data-part="diagram" data-mode="idle">
+        <div class="hc-node">
+          <div class="hc-symbol hc-house" aria-hidden="true"><i></i></div>
+          <strong>House C</strong>
+          <span data-field="house-flow">—</span>
+        </div>
+        <div class="hc-transfer">
+          <strong data-field="flow-power">—</strong>
+          <div class="hc-track" aria-hidden="true"><span></span></div>
+          <span data-field="direction">State unconfirmed</span>
+        </div>
+        <div class="hc-node">
+          <div class="hc-symbol hc-car" aria-hidden="true"><i></i></div>
+          <strong>EV</strong>
+          <span data-field="ev-flow">—</span>
+        </div>
+      </div>
+      <div class="hc-explanation" data-part="explanation" data-tone="muted" aria-live="polite">
+        <strong data-field="simulation">Awaiting state</strong>
+        <p data-field="explanation">Current House C state is unavailable.</p>
+        <p class="hc-rejection" data-field="rejection" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <section class="hc-card hc-ev" aria-label="EV Vehicle Control">
+    <header class="hc-card-heading">
+      <div><h2>EV Vehicle Control</h2><p data-field="ev-sample-time">Waiting for EV telemetry</p></div>
+      <span class="hc-pill" data-field="ev-connection" data-tone="muted">EV link · unknown</span>
+    </header>
+    <div class="hc-ev-grid">
+      <div><span>Vehicle state</span><strong data-field="ev-state">—</strong></div>
+      <div>
+        <span>Line sensors <small data-field="ev-pattern">—</small></span>
+        <div class="hc-ev-sensors">
+          <div><span>Left</span><strong data-field="ev-sensor-left">—</strong></div>
+          <div><span>Center</span><strong data-field="ev-sensor-center">—</strong></div>
+          <div><span>Right</span><strong data-field="ev-sensor-right">—</strong></div>
+        </div>
+      </div>
+      <div><span>Left motor effort</span><strong data-field="ev-motor-left">—</strong></div>
+      <div><span>Right motor effort</span><strong data-field="ev-motor-right">—</strong></div>
+      <div><span>Reported reason</span><strong data-field="ev-reason">—</strong></div>
+    </div>
+    <div class="hc-buttons" role="group" aria-label="Physical EV commands">
+      <button type="button" class="hc-primary" data-action="ev-start" disabled>Start EV</button>
+      <button type="button" class="hc-stop" data-action="ev-stop" disabled>Stop EV</button>
+      <button type="button" data-action="ev-reset" disabled>Reset EV</button>
+      <button type="button" data-action="ev-status" disabled>Get Status</button>
+    </div>
+    <p class="hc-command" data-field="ev-command" data-tone="muted" role="status">EV controls are waiting for the device alias.</p>
+  </section>
+
+  <section class="hc-card hc-live" aria-label="Live energy values">
+    <header class="hc-card-heading"><div><h2>Live energy</h2><p>Simulated values · current session</p></div></header>
+    <div class="hc-metrics">
+      <div><span>EV battery SOC</span><strong data-field="soc">—</strong><meter data-part="soc-gauge" min="0" max="100" value="0" aria-label="Simulated battery state of charge" hidden></meter></div>
+      <div><span>Stored / capacity</span><strong data-field="stored">—</strong><small data-field="capacity">Capacity —</small></div>
+      <div><span>Charge / discharge</span><strong data-field="powers">—</strong><small>H2V / V2H</small></div>
+      <div><span>Transferred energy</span><strong data-field="transferred">—</strong><small data-field="directional-energy">H2V — · V2H —</small></div>
+      <div><span>Household demand</span><strong data-field="house-power">—</strong><small data-field="house-energy">Session energy —</small></div>
+      <div><span>Net grid demand</span><strong data-field="grid-power">—</strong></div>
+    </div>
+  </section>
+
+  <section class="hc-card hc-hardware" aria-label="Physical House C status">
+    <header class="hc-card-heading"><div><h2>Physical House C</h2><p>Firmware output states</p></div></header>
+    <div class="hc-hardware-grid">
+      <div>
+        <div class="hc-lcd" aria-label="LCD message preview"><span data-field="lcd-line-one">AWAITING STATE</span><span data-field="lcd-line-two">—</span></div>
+        <small data-field="lcd-status">LCD probe unavailable</small>
+      </div>
+      <div><span>Fan command</span><strong data-field="fan">—</strong></div>
+      <div><span>Expected LEDs</span><strong data-field="leds">—</strong></div>
+      <div><span>Vehicle · manual</span><strong data-field="vehicle">—</strong></div>
+      <div><span>Selected scenario</span><strong data-field="scenario">—</strong></div>
+      <div><span>Transfer</span><strong data-field="hardware-transfer">—</strong></div>
+    </div>
+  </section>
+</div>
