@@ -1,0 +1,50 @@
+{
+  "name": "Arduino Serial",
+  "logLevel": "INFO",
+  "uplinkQueueSize": 1000,
+  "devices": [
+    {
+      "name": "house-c-consumer",
+      "type": "smart-house",
+      "port": "COMx",
+      "baudrate": 9600,
+      "delimiter": "\n",
+      "converter": "JsonLineUplinkConverter",
+      "downlink_converter": "JsonLineDownlinkConverter",
+      "serverSideRpc": [
+        {
+          "method": "setVehiclePresent",
+          "withResponse": false
+        },
+        {
+          "method": "setCharging",
+          "withResponse": false
+        },
+        {
+          "method": "setScenario",
+          "withResponse": false
+        },
+        {
+          "method": "startSimulation",
+          "withResponse": false
+        },
+        {
+          "method": "pauseSimulation",
+          "withResponse": false
+        },
+        {
+          "method": "resumeSimulation",
+          "withResponse": false
+        },
+        {
+          "method": "stopSimulation",
+          "withResponse": false
+        },
+        {
+          "method": "resetSimulation",
+          "withResponse": false
+        }
+      ]
+    }
+  ]
+}
