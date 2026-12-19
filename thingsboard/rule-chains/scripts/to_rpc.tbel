@@ -1,0 +1,11 @@
+// One RPC message per command; `targetDevice` tells the next node which device gets it.
+var out = [];
+for (var i = 0; i < msg.commands.length; i++) {
+  var c = msg.commands[i];
+  out.push({
+    msg: {method: c.method, params: c.params},
+    metadata: {targetDevice: c.device, oneway: "true", persistent: "false"},
+    msgType: "RPC_CALL_FROM_SERVER_TO_DEVICE"
+  });
+}
+return out;

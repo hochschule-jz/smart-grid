@@ -1,0 +1,278 @@
+// Smart Grid balancing (TBEL). Runs on the settlement asset `smart-grid` after every
+// telemetry message from house A, B, C or the ev-car.
+//   in:  msg      = the newest input, already prefixed (a_*, b_*, c_*, ev_*)
+//        metadata = latest values of all inputs and of the last commands (fetched from the asset)
+//   out: msg      = settlement values (planned powers, grid import/export, decisions) + `commands`
+//
+// ---------------------------------------------------------------------------------------------
+// RULES: change these values to change the balancing. Nothing else needs editing.
+// ---------------------------------------------------------------------------------------------
+var CFG = {
+  // Surplus (production > household load): who gets it, in this order. The household is always
+  // served first because its load is subtracted before anything else.
+  surplusOrder: ["ev", "battery"],
+  // Deficit (household load > production): who covers it, in this order. The grid covers the rest.
+  deficitOrder: ["battery", "ev"],
+
+  // A charger/discharger runs at a fixed power. It starts when the available surplus/deficit is at
+  // least startShare x its power, and keeps running while it is at least keepShare x its power.
+  startShare: 0.5,
+  keepShare: 0.3,
+
+  // House B virtual battery (house-b-storage): fixed powers from the sketch, usable SOC window.
+  batteryChargeW: 10.0,
+  batteryDischargeW: 8.0,
+  batteryMaxSoc: 100.0,
+  batteryMinSoc: 0.0,
+
+  // House C EV battery (house-c-consumer): H2V charges at 10 W up to 80 %, V2H discharges at up to
+  // 8 W (never more than the household load) down to 30 %.
+  evChargeW: 10.0,
+  evDischargeW: 8.0,
+  evMaxSoc: 80.0,
+  evMinSoc: 30.0,
+  // Optional: charge a parked EV from the grid while its SOC is below this value, even without
+  // surplus. 0 = off (EV charges only from surplus, as in the draft rules).
+  evGridChargeBelowSoc: 0.0,
+  // House C reports its 8 W fan load only while a session runs. While the car is parked, plan with
+  // this load so that stopping the EV does not flip the plan back and forth.
+  householdLoadW: 8.0,
+
+  // Car arrival: set house C's vehicle presence from the ev-car state (PARKED = present).
+  autoPresence: true,
+  parkedStates: ["PARKED"],
+
+  // An input older than this is treated as offline (house sends every 5 s).
+  staleMs: 30000.0,
+  // The same command is not sent again to the same device within this time.
+  commandCooldownMs: 10000.0
+};
+// ---------------------------------------------------------------------------------------------
+
+function toNum(v, fallback) {
+  if (v == null || ("" + v) == "" || ("" + v) == "null") {
+    return fallback;
+  }
+  return parseDouble("" + v);
+}
+
+function toStr(v) {
+  if (v == null) {
+    return "";
+  }
+  return "" + v;
+}
+
+function isTrue(v) {
+  return v != null && ("" + v) == "true";
+}
+
+function inList(list, value) {
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] == value) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function round2(v) {
+  return Math.round(v * 100.0) / 100.0;
+}
+
+// Latest value of a key: the current message wins over the fetched metadata.
+function latest(key) {
+  if (msg[key] != null) {
+    return msg[key];
+  }
+  return metadata[key];
+}
+
+var now = toNum(metadata.ts, 0.0);
+if (now == 0) {
+  now = toNum(latest("in_ts"), 0.0);
+}
+
+function isFresh(prefix) {
+  var ts = toNum(latest(prefix + "_ts"), 0.0);
+  return ts > 0 && now - ts <= CFG.staleMs;
+}
+
+// ---- current state ----------------------------------------------------------------------------
+var aOnline = isFresh("a");
+var bOnline = isFresh("b");
+var cOnline = isFresh("c");
+var evOnline = isFresh("ev");
+
+var production = aOnline ? toNum(latest("a_production_w"), 0.0) : 0.0;
+var reportedLoad = cOnline ? toNum(latest("c_consumption_w"), 0.0) : 0.0;
+
+var bSoc = toNum(latest("b_soc"), -1.0);
+var bMode = toStr(latest("b_mode"));
+var bChargeW = bOnline ? toNum(latest("b_charge_w"), 0.0) : 0.0;
+var bDischargeW = bOnline ? toNum(latest("b_discharge_w"), 0.0) : 0.0;
+
+var carPresent = cOnline && isTrue(latest("c_car_present"));
+var simStatus = toStr(latest("c_simulation_status"));
+var scenario = toStr(latest("c_scenario"));
+var evSoc = toNum(latest("c_ev_soc"), -1.0);
+var evInitialized = simStatus != "" && simStatus != "uninitialized";
+var evChargeW = cOnline ? toNum(latest("c_charge_w"), 0.0) : 0.0;
+var evDischargeW = cOnline ? toNum(latest("c_discharge_w"), 0.0) : 0.0;
+var evState = toStr(latest("ev_state"));
+var load = carPresent ? Math.max(reportedLoad, CFG.householdLoadW) : reportedLoad;
+
+// ---- what each storage can do right now ---------------------------------------------------------
+var canBatteryCharge = bOnline && bSoc >= 0 && bSoc < CFG.batteryMaxSoc;
+var canBatteryDischarge = bOnline && bSoc > CFG.batteryMinSoc;
+var evUsable = carPresent && simStatus != "error";
+var canEvCharge = evUsable && (!evInitialized || evSoc < CFG.evMaxSoc);
+var canEvDischarge = evUsable && evInitialized && evSoc > CFG.evMinSoc && load > 0;
+
+// ---- allocation -------------------------------------------------------------------------------
+var batteryPlan = "idle";
+var evPlan = "idle";
+var planBatteryW = 0.0;
+// planEvW: positive = charging the EV, negative = EV feeds the house
+var planEvW = 0.0;
+var surplus = production - load;
+var remaining = surplus;
+
+if (surplus > 0) {
+  remaining = surplus;
+  for (var i = 0; i < CFG.surplusOrder.length; i++) {
+    var sink = CFG.surplusOrder[i];
+    if (sink == "battery" && canBatteryCharge) {
+      var share = bMode == "charge" ? CFG.keepShare : CFG.startShare;
+      if (remaining >= CFG.batteryChargeW * share) {
+        batteryPlan = "charge";
+        planBatteryW = CFG.batteryChargeW;
+        remaining = remaining - CFG.batteryChargeW;
+      }
+    } else if (sink == "ev" && canEvCharge) {
+      var shareEv = evChargeW > 0 ? CFG.keepShare : CFG.startShare;
+      if (remaining >= CFG.evChargeW * shareEv) {
+        evPlan = "charge";
+        planEvW = CFG.evChargeW;
+        remaining = remaining - CFG.evChargeW;
+      }
+    }
+  }
+}
+if (evPlan == "idle" && canEvCharge && evInitialized && evSoc < CFG.evGridChargeBelowSoc) {
+  evPlan = "charge";
+  planEvW = CFG.evChargeW;
+}
+if (surplus <= 0) {
+  remaining = -surplus;
+  for (var j = 0; j < CFG.deficitOrder.length; j++) {
+    var source = CFG.deficitOrder[j];
+    if (remaining <= 0) {
+      break;
+    }
+    if (source == "battery" && canBatteryDischarge) {
+      var shareD = bMode == "discharge" ? CFG.keepShare : CFG.startShare;
+      if (remaining >= CFG.batteryDischargeW * shareD) {
+        batteryPlan = "discharge";
+        planBatteryW = -CFG.batteryDischargeW;
+        remaining = remaining - CFG.batteryDischargeW;
+      }
+    } else if (source == "ev" && evPlan == "idle" && canEvDischarge) {
+      var evOut = Math.min(CFG.evDischargeW, load);
+      var shareEvD = evDischargeW > 0 ? CFG.keepShare : CFG.startShare;
+      if (remaining >= evOut * shareEvD) {
+        evPlan = "discharge";
+        planEvW = -evOut;
+        remaining = remaining - evOut;
+      }
+    }
+  }
+}
+
+// Grid: positive = import from the grid, negative = export to the grid.
+var planGridW = load + planBatteryW + planEvW - production;
+var gridW = reportedLoad + bChargeW - bDischargeW + evChargeW - evDischargeW - production;
+
+// ---- commands -----------------------------------------------------------------------------------
+var enabled = metadata.ss_balancing_enabled == null || isTrue(metadata.ss_balancing_enabled);
+var commands = [];
+var out = {};
+
+function wasSent(slot, command) {
+  return toStr(latest("cmd_" + slot)) == command && now - toNum(latest("cmd_" + slot + "_ts"), 0.0) < CFG.commandCooldownMs;
+}
+
+function queueCommand(slot, device, method, params) {
+  var key = method + ":" + params;
+  if (wasSent(slot, key)) {
+    return;
+  }
+  commands.push({device: device, method: method, params: params});
+  out["cmd_" + slot] = key;
+  out["cmd_" + slot + "_ts"] = now;
+}
+
+// The next single step that moves house C toward the planned EV flow. One command per run;
+// house C answers each command with fresh telemetry, which runs the chain again.
+function evStep() {
+  // 1. Car arrival / departure from the ev-car state.
+  if (CFG.autoPresence && evOnline && cOnline) {
+    var parked = inList(CFG.parkedStates, evState);
+    if (parked != isTrue(latest("c_car_present"))) {
+      return {method: "setVehiclePresent", params: parked};
+    }
+  }
+  if (!cOnline) {
+    return null;
+  }
+  var running = simStatus == "running";
+  if (evPlan == "idle") {
+    if (running) {
+      return {method: "stopSimulation", params: true};
+    }
+    return null;
+  }
+  var target = evPlan == "charge" ? "h2v" : "v2h";
+  if (scenario == target && running) {
+    return null;
+  }
+  if (running || simStatus == "paused") {
+    return {method: "stopSimulation", params: true};
+  }
+  if (scenario != target) {
+    return {method: "setScenario", params: target};
+  }
+  if (!evInitialized) {
+    return {method: "resetSimulation", params: true};
+  }
+  return {method: "startSimulation", params: true};
+}
+
+if (enabled) {
+  if (bOnline && bMode != batteryPlan) {
+    queueCommand("b", "house-b-storage", "setMode", batteryPlan);
+  }
+  var step = evStep();
+  if (step != null) {
+    queueCommand("c", "house-c-consumer", step.method, step.params);
+  }
+}
+
+// ---- settlement telemetry -----------------------------------------------------------------------
+out.production_w = round2(production);
+out.household_w = round2(reportedLoad);
+out.plan_household_w = round2(load);
+out.surplus_w = round2(surplus);
+out.battery_plan = batteryPlan;
+out.ev_plan = evPlan;
+out.plan_battery_w = planBatteryW;
+out.plan_ev_w = planEvW;
+out.plan_grid_w = round2(planGridW);
+out.grid_w = round2(gridW);
+out.grid_import_w = round2(Math.max(gridW, 0.0));
+out.grid_export_w = round2(Math.max(-gridW, 0.0));
+out.houses_online = (aOnline ? "A" : "-") + (bOnline ? "B" : "-") + (cOnline ? "C" : "-") + (evOnline ? "E" : "-");
+out.balancing_enabled = enabled;
+out.commands = commands;
+
+return {msg: out, metadata: metadata, msgType: msgType};

@@ -1,0 +1,2 @@
+return metadata.deviceName == "house-a-producer" || metadata.deviceName == "house-b-storage"
+    || metadata.deviceName == "house-c-consumer" || metadata.deviceName == "ev-car";

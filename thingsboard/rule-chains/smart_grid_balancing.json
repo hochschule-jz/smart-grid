@@ -1,0 +1,400 @@
+{
+  "ruleChain": {
+    "name": "Smart Grid Balancing",
+    "type": "CORE",
+    "firstRuleNodeId": null,
+    "root": false,
+    "debugMode": false,
+    "configuration": null,
+    "additionalInfo": {
+      "description": "Balances house A (production), B (battery) and C (household + EV). Rules: top of the Balance node."
+    }
+  },
+  "metadata": {
+    "version": null,
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Is grid device",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "return metadata.deviceName == \"house-a-producer\" || metadata.deviceName == \"house-b-storage\"\n    || metadata.deviceName == \"house-c-consumer\" || metadata.deviceName == \"ev-car\";\n",
+          "jsScript": null
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 300,
+          "layoutY": 250
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Tag input (a_, b_, c_, ev_)",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "// Copies the keys the balancing needs from one house message into prefixed keys\n// (a_*, b_*, c_*, ev_*) plus <prefix>_ts, so all inputs can live on the `smart-grid` asset.\nvar KEYS = {\n  \"house-a-producer\": [\"production_w\"],\n  \"house-b-storage\": [\"soc\", \"mode\", \"charge_w\", \"discharge_w\"],\n  \"house-c-consumer\": [\"consumption_w\", \"car_present\", \"simulation_status\", \"scenario\",\n                       \"ev_soc\", \"charge_w\", \"discharge_w\"],\n  \"ev-car\": [\"state\"]\n};\nvar PREFIX = {\"house-a-producer\": \"a\", \"house-b-storage\": \"b\", \"house-c-consumer\": \"c\", \"ev-car\": \"ev\"};\n\nvar device = metadata.deviceName;\nvar prefix = PREFIX[device];\nvar keys = KEYS[device];\nvar ts = metadata.ts;\nvar out = {};\nfor (var i = 0; i < keys.length; i++) {\n  var key = keys[i];\n  if (msg[key] != null) {\n    out[prefix + \"_\" + key] = msg[key];\n  }\n}\nout[prefix + \"_ts\"] = parseLong(ts);\nout.in_ts = parseLong(ts);\nreturn {msg: out, metadata: metadata, msgType: msgType};\n",
+          "jsScript": null
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 560,
+          "layoutY": 250
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.transform.TbChangeOriginatorNode",
+        "name": "To asset smart-grid",
+        "configurationVersion": 0,
+        "configuration": {
+          "originatorSource": "ENTITY",
+          "entityType": "ASSET",
+          "entityNamePattern": "smart-grid",
+          "relationsQuery": {
+            "direction": "FROM",
+            "maxLevel": 1,
+            "fetchLastLevelOnly": false,
+            "filters": [
+              {
+                "relationType": "Contains",
+                "entityTypes": [],
+                "negate": false
+              }
+            ]
+          }
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 820,
+          "layoutY": 250
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Save inputs",
+        "configurationVersion": 1,
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1080,
+          "layoutY": 120
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.deduplication.TbMsgDeduplicationNode",
+        "name": "One run per second",
+        "configurationVersion": 1,
+        "configuration": {
+          "interval": 1,
+          "strategy": "LAST",
+          "outMsgType": null,
+          "maxPendingMsgs": 100,
+          "maxRetries": 3
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1080,
+          "layoutY": 380
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "name": "Load grid state",
+        "configurationVersion": 1,
+        "configuration": {
+          "fetchTo": "METADATA",
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [],
+          "serverAttributeNames": [
+            "balancing_enabled"
+          ],
+          "latestTsKeyNames": [
+            "a_production_w",
+            "a_ts",
+            "b_soc",
+            "b_mode",
+            "b_charge_w",
+            "b_discharge_w",
+            "b_ts",
+            "c_consumption_w",
+            "c_car_present",
+            "c_simulation_status",
+            "c_scenario",
+            "c_ev_soc",
+            "c_charge_w",
+            "c_discharge_w",
+            "c_ts",
+            "ev_state",
+            "ev_ts",
+            "cmd_b",
+            "cmd_b_ts",
+            "cmd_c",
+            "cmd_c_ts"
+          ],
+          "tellFailureIfAbsent": false,
+          "getLatestValueWithTs": false
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1340,
+          "layoutY": 380
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Balance",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "// Smart Grid balancing (TBEL). Runs on the settlement asset `smart-grid` after every\n// telemetry message from house A, B, C or the ev-car.\n//   in:  msg      = the newest input, already prefixed (a_*, b_*, c_*, ev_*)\n//        metadata = latest values of all inputs and of the last commands (fetched from the asset)\n//   out: msg      = settlement values (planned powers, grid import/export, decisions) + `commands`\n//\n// ---------------------------------------------------------------------------------------------\n// RULES: change these values to change the balancing. Nothing else needs editing.\n// ---------------------------------------------------------------------------------------------\nvar CFG = {\n  // Surplus (production > household load): who gets it, in this order. The household is always\n  // served first because its load is subtracted before anything else.\n  surplusOrder: [\"ev\", \"battery\"],\n  // Deficit (household load > production): who covers it, in this order. The grid covers the rest.\n  deficitOrder: [\"battery\", \"ev\"],\n\n  // A charger/discharger runs at a fixed power. It starts when the available surplus/deficit is at\n  // least startShare x its power, and keeps running while it is at least keepShare x its power.\n  startShare: 0.5,\n  keepShare: 0.3,\n\n  // House B virtual battery (house-b-storage): fixed powers from the sketch, usable SOC window.\n  batteryChargeW: 10.0,\n  batteryDischargeW: 8.0,\n  batteryMaxSoc: 100.0,\n  batteryMinSoc: 0.0,\n\n  // House C EV battery (house-c-consumer): H2V charges at 10 W up to 80 %, V2H discharges at up to\n  // 8 W (never more than the household load) down to 30 %.\n  evChargeW: 10.0,\n  evDischargeW: 8.0,\n  evMaxSoc: 80.0,\n  evMinSoc: 30.0,\n  // Optional: charge a parked EV from the grid while its SOC is below this value, even without\n  // surplus. 0 = off (EV charges only from surplus, as in the draft rules).\n  evGridChargeBelowSoc: 0.0,\n  // House C reports its 8 W fan load only while a session runs. While the car is parked, plan with\n  // this load so that stopping the EV does not flip the plan back and forth.\n  householdLoadW: 8.0,\n\n  // Car arrival: set house C's vehicle presence from the ev-car state (PARKED = present).\n  autoPresence: true,\n  parkedStates: [\"PARKED\"],\n\n  // An input older than this is treated as offline (house sends every 5 s).\n  staleMs: 30000.0,\n  // The same command is not sent again to the same device within this time.\n  commandCooldownMs: 10000.0\n};\n// ---------------------------------------------------------------------------------------------\n\nfunction toNum(v, fallback) {\n  if (v == null || (\"\" + v) == \"\" || (\"\" + v) == \"null\") {\n    return fallback;\n  }\n  return parseDouble(\"\" + v);\n}\n\nfunction toStr(v) {\n  if (v == null) {\n    return \"\";\n  }\n  return \"\" + v;\n}\n\nfunction isTrue(v) {\n  return v != null && (\"\" + v) == \"true\";\n}\n\nfunction inList(list, value) {\n  for (var i = 0; i < list.length; i++) {\n    if (list[i] == value) {\n      return true;\n    }\n  }\n  return false;\n}\n\nfunction round2(v) {\n  return Math.round(v * 100.0) / 100.0;\n}\n\n// Latest value of a key: the current message wins over the fetched metadata.\nfunction latest(key) {\n  if (msg[key] != null) {\n    return msg[key];\n  }\n  return metadata[key];\n}\n\nvar now = toNum(metadata.ts, 0.0);\nif (now == 0) {\n  now = toNum(latest(\"in_ts\"), 0.0);\n}\n\nfunction isFresh(prefix) {\n  var ts = toNum(latest(prefix + \"_ts\"), 0.0);\n  return ts > 0 && now - ts <= CFG.staleMs;\n}\n\n// ---- current state ----------------------------------------------------------------------------\nvar aOnline = isFresh(\"a\");\nvar bOnline = isFresh(\"b\");\nvar cOnline = isFresh(\"c\");\nvar evOnline = isFresh(\"ev\");\n\nvar production = aOnline ? toNum(latest(\"a_production_w\"), 0.0) : 0.0;\nvar reportedLoad = cOnline ? toNum(latest(\"c_consumption_w\"), 0.0) : 0.0;\n\nvar bSoc = toNum(latest(\"b_soc\"), -1.0);\nvar bMode = toStr(latest(\"b_mode\"));\nvar bChargeW = bOnline ? toNum(latest(\"b_charge_w\"), 0.0) : 0.0;\nvar bDischargeW = bOnline ? toNum(latest(\"b_discharge_w\"), 0.0) : 0.0;\n\nvar carPresent = cOnline && isTrue(latest(\"c_car_present\"));\nvar simStatus = toStr(latest(\"c_simulation_status\"));\nvar scenario = toStr(latest(\"c_scenario\"));\nvar evSoc = toNum(latest(\"c_ev_soc\"), -1.0);\nvar evInitialized = simStatus != \"\" && simStatus != \"uninitialized\";\nvar evChargeW = cOnline ? toNum(latest(\"c_charge_w\"), 0.0) : 0.0;\nvar evDischargeW = cOnline ? toNum(latest(\"c_discharge_w\"), 0.0) : 0.0;\nvar evState = toStr(latest(\"ev_state\"));\nvar load = carPresent ? Math.max(reportedLoad, CFG.householdLoadW) : reportedLoad;\n\n// ---- what each storage can do right now ---------------------------------------------------------\nvar canBatteryCharge = bOnline && bSoc >= 0 && bSoc < CFG.batteryMaxSoc;\nvar canBatteryDischarge = bOnline && bSoc > CFG.batteryMinSoc;\nvar evUsable = carPresent && simStatus != \"error\";\nvar canEvCharge = evUsable && (!evInitialized || evSoc < CFG.evMaxSoc);\nvar canEvDischarge = evUsable && evInitialized && evSoc > CFG.evMinSoc && load > 0;\n\n// ---- allocation -------------------------------------------------------------------------------\nvar batteryPlan = \"idle\";\nvar evPlan = \"idle\";\nvar planBatteryW = 0.0;\n// planEvW: positive = charging the EV, negative = EV feeds the house\nvar planEvW = 0.0;\nvar surplus = production - load;\nvar remaining = surplus;\n\nif (surplus > 0) {\n  remaining = surplus;\n  for (var i = 0; i < CFG.surplusOrder.length; i++) {\n    var sink = CFG.surplusOrder[i];\n    if (sink == \"battery\" && canBatteryCharge) {\n      var share = bMode == \"charge\" ? CFG.keepShare : CFG.startShare;\n      if (remaining >= CFG.batteryChargeW * share) {\n        batteryPlan = \"charge\";\n        planBatteryW = CFG.batteryChargeW;\n        remaining = remaining - CFG.batteryChargeW;\n      }\n    } else if (sink == \"ev\" && canEvCharge) {\n      var shareEv = evChargeW > 0 ? CFG.keepShare : CFG.startShare;\n      if (remaining >= CFG.evChargeW * shareEv) {\n        evPlan = \"charge\";\n        planEvW = CFG.evChargeW;\n        remaining = remaining - CFG.evChargeW;\n      }\n    }\n  }\n}\nif (evPlan == \"idle\" && canEvCharge && evInitialized && evSoc < CFG.evGridChargeBelowSoc) {\n  evPlan = \"charge\";\n  planEvW = CFG.evChargeW;\n}\nif (surplus <= 0) {\n  remaining = -surplus;\n  for (var j = 0; j < CFG.deficitOrder.length; j++) {\n    var source = CFG.deficitOrder[j];\n    if (remaining <= 0) {\n      break;\n    }\n    if (source == \"battery\" && canBatteryDischarge) {\n      var shareD = bMode == \"discharge\" ? CFG.keepShare : CFG.startShare;\n      if (remaining >= CFG.batteryDischargeW * shareD) {\n        batteryPlan = \"discharge\";\n        planBatteryW = -CFG.batteryDischargeW;\n        remaining = remaining - CFG.batteryDischargeW;\n      }\n    } else if (source == \"ev\" && evPlan == \"idle\" && canEvDischarge) {\n      var evOut = Math.min(CFG.evDischargeW, load);\n      var shareEvD = evDischargeW > 0 ? CFG.keepShare : CFG.startShare;\n      if (remaining >= evOut * shareEvD) {\n        evPlan = \"discharge\";\n        planEvW = -evOut;\n        remaining = remaining - evOut;\n      }\n    }\n  }\n}\n\n// Grid: positive = import from the grid, negative = export to the grid.\nvar planGridW = load + planBatteryW + planEvW - production;\nvar gridW = reportedLoad + bChargeW - bDischargeW + evChargeW - evDischargeW - production;\n\n// ---- commands -----------------------------------------------------------------------------------\nvar enabled = metadata.ss_balancing_enabled == null || isTrue(metadata.ss_balancing_enabled);\nvar commands = [];\nvar out = {};\n\nfunction wasSent(slot, command) {\n  return toStr(latest(\"cmd_\" + slot)) == command && now - toNum(latest(\"cmd_\" + slot + \"_ts\"), 0.0) < CFG.commandCooldownMs;\n}\n\nfunction queueCommand(slot, device, method, params) {\n  var key = method + \":\" + params;\n  if (wasSent(slot, key)) {\n    return;\n  }\n  commands.push({device: device, method: method, params: params});\n  out[\"cmd_\" + slot] = key;\n  out[\"cmd_\" + slot + \"_ts\"] = now;\n}\n\n// The next single step that moves house C toward the planned EV flow. One command per run;\n// house C answers each command with fresh telemetry, which runs the chain again.\nfunction evStep() {\n  // 1. Car arrival / departure from the ev-car state.\n  if (CFG.autoPresence && evOnline && cOnline) {\n    var parked = inList(CFG.parkedStates, evState);\n    if (parked != isTrue(latest(\"c_car_present\"))) {\n      return {method: \"setVehiclePresent\", params: parked};\n    }\n  }\n  if (!cOnline) {\n    return null;\n  }\n  var running = simStatus == \"running\";\n  if (evPlan == \"idle\") {\n    if (running) {\n      return {method: \"stopSimulation\", params: true};\n    }\n    return null;\n  }\n  var target = evPlan == \"charge\" ? \"h2v\" : \"v2h\";\n  if (scenario == target && running) {\n    return null;\n  }\n  if (running || simStatus == \"paused\") {\n    return {method: \"stopSimulation\", params: true};\n  }\n  if (scenario != target) {\n    return {method: \"setScenario\", params: target};\n  }\n  if (!evInitialized) {\n    return {method: \"resetSimulation\", params: true};\n  }\n  return {method: \"startSimulation\", params: true};\n}\n\nif (enabled) {\n  if (bOnline && bMode != batteryPlan) {\n    queueCommand(\"b\", \"house-b-storage\", \"setMode\", batteryPlan);\n  }\n  var step = evStep();\n  if (step != null) {\n    queueCommand(\"c\", \"house-c-consumer\", step.method, step.params);\n  }\n}\n\n// ---- settlement telemetry -----------------------------------------------------------------------\nout.production_w = round2(production);\nout.household_w = round2(reportedLoad);\nout.plan_household_w = round2(load);\nout.surplus_w = round2(surplus);\nout.battery_plan = batteryPlan;\nout.ev_plan = evPlan;\nout.plan_battery_w = planBatteryW;\nout.plan_ev_w = planEvW;\nout.plan_grid_w = round2(planGridW);\nout.grid_w = round2(gridW);\nout.grid_import_w = round2(Math.max(gridW, 0.0));\nout.grid_export_w = round2(Math.max(-gridW, 0.0));\nout.houses_online = (aOnline ? \"A\" : \"-\") + (bOnline ? \"B\" : \"-\") + (cOnline ? \"C\" : \"-\") + (evOnline ? \"E\" : \"-\");\nout.balancing_enabled = enabled;\nout.commands = commands;\n\nreturn {msg: out, metadata: metadata, msgType: msgType};\n",
+          "jsScript": null
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1600,
+          "layoutY": 380
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Settlement values",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "// Settlement telemetry without the command list.\nmsg.remove(\"commands\");\nreturn {msg: msg, metadata: metadata, msgType: msgType};\n",
+          "jsScript": null
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1860,
+          "layoutY": 250
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Save settlement",
+        "configurationVersion": 1,
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2120,
+          "layoutY": 250
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Has commands",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "return msg.commands != null && msg.commands.length > 0;\n",
+          "jsScript": null
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1860,
+          "layoutY": 510
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "One RPC per command",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "// One RPC message per command; `targetDevice` tells the next node which device gets it.\nvar out = [];\nfor (var i = 0; i < msg.commands.length; i++) {\n  var c = msg.commands[i];\n  out.push({\n    msg: {method: c.method, params: c.params},\n    metadata: {targetDevice: c.device, oneway: \"true\", persistent: \"false\"},\n    msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"\n  });\n}\nreturn out;\n",
+          "jsScript": null
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2120,
+          "layoutY": 510
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.transform.TbChangeOriginatorNode",
+        "name": "To target device",
+        "configurationVersion": 0,
+        "configuration": {
+          "originatorSource": "ENTITY",
+          "entityType": "DEVICE",
+          "entityNamePattern": "${targetDevice}",
+          "relationsQuery": {
+            "direction": "FROM",
+            "maxLevel": 1,
+            "fetchLastLevelOnly": false,
+            "filters": [
+              {
+                "relationType": "Contains",
+                "entityTypes": [],
+                "negate": false
+              }
+            ]
+          }
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2380,
+          "layoutY": 510
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "Send RPC",
+        "configurationVersion": 0,
+        "configuration": {
+          "timeoutInSeconds": 10
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2640,
+          "layoutY": 510
+        }
+      },
+      {
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Log RPC failure",
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "tbelScript": "return 'RPC to ' + metadata.targetDevice + ' failed: ' + JSON.stringify(msg) + ' ' + metadata.error;",
+          "jsScript": null
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2640,
+          "layoutY": 666
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "True"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 2,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 3,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 4,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 4,
+        "toIndex": 5,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 5,
+        "toIndex": 6,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 7,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 7,
+        "toIndex": 8,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 9,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 10,
+        "type": "True"
+      },
+      {
+        "fromIndex": 10,
+        "toIndex": 11,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 11,
+        "toIndex": 12,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 11,
+        "toIndex": 13,
+        "type": "Failure"
+      },
+      {
+        "fromIndex": 12,
+        "toIndex": 13,
+        "type": "Failure"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}
