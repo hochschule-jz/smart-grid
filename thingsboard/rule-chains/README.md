@@ -25,8 +25,8 @@ Balance -> Settlement values -> Save settlement          (telemetry on the asset
 ```
 
 1. The keys the balancing needs are copied with a prefix (`a_production_w`, `b_soc`, `c_ev_soc`,
-   `ev_state`, ...) onto one asset, `smart-grid`. So all inputs sit in one place and the settlement
-   dashboard can read them from there.
+   `ev_state`, ...) onto one asset, `smart-grid`. So all inputs sit in one place and the overview
+   dashboard (`../dashboards/smart_grid_overview.json`) reads them from there.
 2. Messages that arrive within one second are collapsed into one balancing run.
 3. **Balance** loads the latest value of every input, applies the rules and outputs the plan, the grid
    values and at most one command per house.
@@ -105,4 +105,3 @@ commands are sent. Delete the attribute or set it to `true` to resume.
 - House C reports its 8 W household load only while a session runs. While the car is parked, the
   chain plans with 8 W (`householdLoadW`) so the plan does not flip back and forth.
 - Without a parked car, house C has no household load, so all of house A's production is surplus.
-- The settlement dashboard is not built yet.
