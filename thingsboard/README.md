@@ -7,6 +7,12 @@ Exports from the ThingsBoard CE 4.3.1.9 server (tenant "Smart Grid"):
 
 Check exports for credentials before committing.
 
+## Rule chains
+
+| File | Does |
+|---|---|
+| `rule-chains/smart_grid_balancing.json` | Combined use case: balances A, B, C and the car, sends `setMode` to B and the EV steps to C, writes grid import/export to the asset `smart-grid`. Rules, install steps and tests: [rule-chains/README.md](rule-chains/README.md) |
+
 ## Dashboards
 
 | File | Shows |

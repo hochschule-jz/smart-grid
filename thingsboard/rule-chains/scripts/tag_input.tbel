@@ -1,0 +1,25 @@
+// Copies the keys the balancing needs from one house message into prefixed keys
+// (a_*, b_*, c_*, ev_*) plus <prefix>_ts, so all inputs can live on the `smart-grid` asset.
+var KEYS = {
+  "house-a-producer": ["production_w"],
+  "house-b-storage": ["soc", "mode", "charge_w", "discharge_w"],
+  "house-c-consumer": ["consumption_w", "car_present", "simulation_status", "scenario",
+                       "ev_soc", "charge_w", "discharge_w"],
+  "ev-car": ["state"]
+};
+var PREFIX = {"house-a-producer": "a", "house-b-storage": "b", "house-c-consumer": "c", "ev-car": "ev"};
+
+var device = metadata.deviceName;
+var prefix = PREFIX[device];
+var keys = KEYS[device];
+var ts = metadata.ts;
+var out = {};
+for (var i = 0; i < keys.length; i++) {
+  var key = keys[i];
+  if (msg[key] != null) {
+    out[prefix + "_" + key] = msg[key];
+  }
+}
+out[prefix + "_ts"] = parseLong(ts);
+out.in_ts = parseLong(ts);
+return {msg: out, metadata: metadata, msgType: msgType};

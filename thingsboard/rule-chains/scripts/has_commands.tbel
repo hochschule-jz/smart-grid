@@ -1,0 +1,1 @@
+return msg.commands != null && msg.commands.length > 0;

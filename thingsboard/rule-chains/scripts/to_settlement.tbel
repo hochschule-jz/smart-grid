@@ -1,0 +1,3 @@
+// Settlement telemetry without the command list.
+msg.remove("commands");
+return {msg: msg, metadata: metadata, msgType: msgType};
