@@ -75,6 +75,9 @@ Close the Arduino Serial Monitor first: only one program can open the port.
 
 ## 4. Start
 
+**Plug in the house first, then start the gateway.** If the USB cable was unplugged while the gateway ran, stop the
+gateway and start it again. Otherwise telemetry comes back but commands no longer reach the house (see Troubleshooting).
+
 Start it from the local folder; logs and runtime files stay there.
 
 Windows:
@@ -106,6 +109,9 @@ TB_GW_CONFIG_DIR="$PWD" ../../../.venv/bin/thingsboard-gateway
 
 - No device in ThingsBoard: check the token, Tailscale, and that `tb_gateway.json` is in the folder you started from.
 - `Failed to connect to device`: wrong port, or the Serial Monitor or another gateway holds it.
+- Telemetry arrives but the house ignores commands, and the log shows `PermissionError ... COM3`: the Arduino was
+  plugged in after the gateway started. The serial connector (3.8.7) then reads on a new connection but still sends
+  commands to the old one, without reporting an error to ThingsBoard. Stop the gateway and start it again.
 - `PermissionError ... COM3` after editing `serial.json` while running: the hot reload keeps the old port open.
   Stop the gateway and start it again after config changes.
 - `skipped line that is not JSON` in the log: the sketch printed something that is not JSON. Debug lines must start with `#`.

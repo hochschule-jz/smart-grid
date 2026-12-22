@@ -23,6 +23,6 @@ Check exports for credentials before committing.
 
 Import: ThingsBoard > **Dashboards** > **+** > **Import dashboard** > drop the JSON file > **Import**.
 Each dashboard finds its device by name (`house-a-producer` or `house-b-storage`).
-The overview reads the asset `smart-grid` (written by the Smart Grid Balancing rule chain) and the devices `house-a-producer`, `house-b-storage`, `house-c-consumer` and `ev-car` directly, so the house cards also work before the rule chain is installed. It has no buttons: the rule chain sends the commands. To change it, edit the build script and run `node thingsboard/dashboards/build_smart_grid_dashboard.mjs`.
+The overview reads the asset `smart-grid` (written by the Smart Grid Balancing rule chain) and the devices `house-a-producer`, `house-b-storage`, `house-c-consumer` and `ev-car` directly, so the house cards also work before the rule chain is installed. It has no buttons: the rule chain sends the commands. A house without data for 30 s turns grey and its card shows **Offline** with the last known values (hover for the time). To change it, edit the build script and run `node thingsboard/dashboards/build_smart_grid_dashboard.mjs`.
 House A's controls send `setLed` with `true`, `false`, or `"auto"`. Its cards show the physical pin state (`led_on`) and selected control mode (`led_mode`). The button for the selected mode is disabled.
 House B's buttons send `setMode` as a two-way RPC; Charge is disabled at 100 %, Discharge at 0 %, Idle while idle.
