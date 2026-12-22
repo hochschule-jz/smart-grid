@@ -19,9 +19,51 @@
               "entityAliasId": "5a000000-0000-4000-8000-000000000001",
               "dataKeys": [
                 {
-                  "name": "houses_online",
+                  "name": "a_ts",
                   "type": "timeseries",
-                  "label": "houses_online",
+                  "label": "a_ts",
+                  "color": "#64748B",
+                  "settings": {},
+                  "_hash": 0.5,
+                  "aggregationType": null,
+                  "units": null,
+                  "decimals": null,
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "b_ts",
+                  "type": "timeseries",
+                  "label": "b_ts",
+                  "color": "#64748B",
+                  "settings": {},
+                  "_hash": 0.5,
+                  "aggregationType": null,
+                  "units": null,
+                  "decimals": null,
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "c_ts",
+                  "type": "timeseries",
+                  "label": "c_ts",
+                  "color": "#64748B",
+                  "settings": {},
+                  "_hash": 0.5,
+                  "aggregationType": null,
+                  "units": null,
+                  "decimals": null,
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "ev_ts",
+                  "type": "timeseries",
+                  "label": "ev_ts",
                   "color": "#64748B",
                   "settings": {},
                   "_hash": 0.5,
@@ -75,9 +117,9 @@
           "settings": {
             "useMarkdownTextFunction": true,
             "markdownTextPattern": "",
-            "markdownTextFunction": "var d = (data && data.length) ? data[0] : {};\nvar online = String(d.houses_online || '----');\nvar names = [['A', 'House A'], ['B', 'House B'], ['C', 'House C'], ['E', 'EV car']];\nvar chips = '';\nfor (var i = 0; i < names.length; i++) {\n  var on = online.charAt(i) === names[i][0];\n  chips += '<span class=\"sg-chip ' + (on ? 'on' : 'off') + '\"><span class=\"sg-dot\"></span>' + names[i][1] + '</span>';\n}\nvar enabled = d.balancing_enabled === undefined || d.balancing_enabled === '' || String(d.balancing_enabled) === 'true';\nvar mode = enabled ? '<span class=\"sg-pill auto\">Balancing active</span>' : '<span class=\"sg-pill paused\">Balancing paused</span>';\nvar g = Number(d.grid_w);\nvar gridText = isNaN(g) ? '–' : (g > 0 ? 'Importing ' + g.toFixed(1) + ' W' : (g < 0 ? 'Exporting ' + (-g).toFixed(1) + ' W' : 'Balanced'));\nvar gridColor = isNaN(g) || g === 0 ? '#64748B' : (g > 0 ? '#DC2626' : '#2563EB');\nreturn '<div class=\"sg\">' +\n  '<div><div class=\"sg-title\">Smart Grid <span class=\"sg-sep\">·</span> Overview</div>' +\n  '<div class=\"sg-sub\">House A produces · House B stores · House C consumes · EV car charges and feeds back</div></div>' +\n  '<div class=\"sg-right\"><div class=\"sg-chips\">' + chips + '</div>' + mode +\n  '<div class=\"sg-grid\" style=\"color:' + gridColor + '\">' + gridText + '</div></div></div>';",
+            "markdownTextFunction": "function offlineIn(ts) {\n  var t = Number(ts);\n  var left = t > 0 ? t + 30000 - Date.now() : 0;\n  return 'animation-delay:' + (left > 0 ? left : 0) + 'ms';\n}\nvar d = (data && data.length) ? data[0] : {};\nvar names = [['a_ts', 'House A'], ['b_ts', 'House B'], ['c_ts', 'House C'], ['ev_ts', 'EV car']];\nvar chips = '';\nfor (var i = 0; i < names.length; i++) {\n  chips += '<span class=\"sg-chip\" style=\"' + offlineIn(d[names[i][0]]) + '\"><span class=\"sg-dot\"></span>' + names[i][1] + '</span>';\n}\nvar enabled = d.balancing_enabled === undefined || d.balancing_enabled === '' || String(d.balancing_enabled) === 'true';\nvar mode = enabled ? '<span class=\"sg-pill auto\">Balancing active</span>' : '<span class=\"sg-pill paused\">Balancing paused</span>';\nvar g = Number(d.grid_w);\nvar gridText = isNaN(g) ? '–' : (g > 0 ? 'Importing ' + g.toFixed(1) + ' W' : (g < 0 ? 'Exporting ' + (-g).toFixed(1) + ' W' : 'Balanced'));\nvar gridColor = isNaN(g) || g === 0 ? '#64748B' : (g > 0 ? '#DC2626' : '#2563EB');\nreturn '<div class=\"sg\">' +\n  '<div><div class=\"sg-title\">Smart Grid <span class=\"sg-sep\">·</span> Overview</div>' +\n  '<div class=\"sg-sub\">House A produces · House B stores · House C consumes · EV car charges and feeds back</div></div>' +\n  '<div class=\"sg-right\"><div class=\"sg-chips\">' + chips + '</div>' + mode +\n  '<div class=\"sg-grid\" style=\"color:' + gridColor + '\">' + gridText + '</div></div></div>';",
             "applyDefaultMarkdownStyle": false,
-            "markdownCss": ".sg { display:flex; align-items:center; justify-content:space-between; height:100%; padding:0 24px;\n  box-sizing:border-box; font-family:Roboto, sans-serif; gap:16px; flex-wrap:wrap; }\n.sg-title { font-size:24px; font-weight:600; color:rgba(15,23,42,0.9); letter-spacing:-0.2px; }\n.sg-sep { color:#F59E0B; }\n.sg-sub { font-size:13px; color:rgba(15,23,42,0.54); margin-top:2px; }\n.sg-right { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }\n.sg-chips { display:flex; gap:6px; }\n.sg-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:500; }\n.sg-chip.on { background:rgba(22,163,74,0.12); color:#15803D; }\n.sg-chip.off { background:rgba(148,163,184,0.16); color:#64748B; }\n.sg-dot { width:8px; height:8px; border-radius:50%; background:currentColor; }\n.sg-pill { padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; }\n.sg-pill.auto { background:rgba(37,99,235,0.1); color:#1D4ED8; }\n.sg-pill.paused { background:rgba(245,158,11,0.14); color:#B45309; }\n.sg-grid { font-size:18px; font-weight:600; min-width:150px; text-align:right; }"
+            "markdownCss": ".sg { display:flex; align-items:center; justify-content:space-between; height:100%; padding:0 24px;\n  box-sizing:border-box; font-family:Roboto, sans-serif; gap:4px 16px; flex-wrap:wrap; align-content:center; }\n.sg-title { font-size:24px; font-weight:600; color:rgba(15,23,42,0.9); letter-spacing:-0.2px; }\n.sg-sep { color:#F59E0B; }\n.sg-sub { font-size:13px; color:rgba(15,23,42,0.54); margin-top:2px; }\n.sg-right { display:flex; align-items:center; gap:6px 16px; flex-wrap:wrap; }\n.sg-chips { display:flex; gap:6px; flex-wrap:wrap; }\n.sg-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:500; }\n.sg-chip { background:rgba(22,163,74,0.12); color:#15803D; animation:sg-chip-off 1ms linear forwards; }\n@keyframes sg-chip-off { to { background:rgba(148,163,184,0.16); color:#64748B; } }\n.sg-dot { width:8px; height:8px; border-radius:50%; background:currentColor; }\n.sg-pill { padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; }\n.sg-pill.auto { background:rgba(37,99,235,0.1); color:#1D4ED8; }\n.sg-pill.paused { background:rgba(245,158,11,0.14); color:#B45309; }\n.sg-grid { font-size:18px; font-weight:600; min-width:150px; text-align:right; }"
           },
           "title": "Smart grid header",
           "showTitleIcon": false,
@@ -97,7 +139,7 @@
         "row": 0,
         "col": 0,
         "sizeX": 24,
-        "sizeY": 2
+        "sizeY": 3
       },
       "5a000000-0000-4000-8001-000000000002": {
         "typeFullFqn": "system.cards.markdown_card",
@@ -292,9 +334,51 @@
                   "postFuncBody": null
                 },
                 {
-                  "name": "houses_online",
+                  "name": "a_ts",
                   "type": "timeseries",
-                  "label": "houses_online",
+                  "label": "a_ts",
+                  "color": "#64748B",
+                  "settings": {},
+                  "_hash": 0.5,
+                  "aggregationType": null,
+                  "units": null,
+                  "decimals": null,
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "b_ts",
+                  "type": "timeseries",
+                  "label": "b_ts",
+                  "color": "#64748B",
+                  "settings": {},
+                  "_hash": 0.5,
+                  "aggregationType": null,
+                  "units": null,
+                  "decimals": null,
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "c_ts",
+                  "type": "timeseries",
+                  "label": "c_ts",
+                  "color": "#64748B",
+                  "settings": {},
+                  "_hash": 0.5,
+                  "aggregationType": null,
+                  "units": null,
+                  "decimals": null,
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "ev_ts",
+                  "type": "timeseries",
+                  "label": "ev_ts",
                   "color": "#64748B",
                   "settings": {},
                   "_hash": 0.5,
@@ -320,9 +404,9 @@
           "settings": {
             "useMarkdownTextFunction": true,
             "markdownTextPattern": "",
-            "markdownTextFunction": "var d = (data && data.length) ? data[0] : {};\nfunction n(v) { var x = Number(v); return isNaN(x) ? 0 : x; }\nfunction w(v) { return Math.abs(v).toFixed(1) + ' W'; }\nfunction pct(v) { var x = Number(v); return (v === undefined || v === '' || isNaN(x) || x < 0) ? '–' : x.toFixed(0) + ' %'; }\nvar online = String(d.houses_online || '----');\nvar prod = n(d.production_w), load = n(d.household_w), grid = n(d.grid_w);\nvar batt = n(d.b_charge_w) - n(d.b_discharge_w);\nvar ev = n(d.c_charge_w) - n(d.c_discharge_w);\nvar parked = String(d.c_car_present) === 'true';\nvar col = { sun:'#F59E0B', batt:'#16A34A', house:'#7C3AED', ev:'#0891B2', imp:'#DC2626', exp:'#2563EB', idle:'#CBD5E1' };\n// One line between a node and the hub. dir 1 = towards the hub, -1 = away from it, 0 = no flow.\nfunction link(id, x1, y1, x2, y2, value, dir, color, lx, ly) {\n  var active = dir !== 0 && Math.abs(value) >= 0.05;\n  var c = active ? color : col.idle;\n  var cls = active ? (dir > 0 ? 'flow in' : 'flow out') : 'flow';\n  return '<line x1=\"' + x1 + '\" y1=\"' + y1 + '\" x2=\"' + x2 + '\" y2=\"' + y2 + '\" stroke=\"' + c + '\" class=\"' + cls + '\"/>' +\n    '<text x=\"' + lx + '\" y=\"' + ly + '\" class=\"lbl\" fill=\"' + (active ? c : '#94A3B8') + '\">' + (active ? w(value) : '0 W') + '</text>';\n}\nfunction node(x, y, color, icon, title, line1, line2, on) {\n  return '<g class=\"node' + (on ? '' : ' offline') + '\"><circle cx=\"' + x + '\" cy=\"' + y + '\" r=\"38\" fill=\"#fff\" stroke=\"' + color + '\" stroke-width=\"3\"/>' +\n    '<text x=\"' + x + '\" y=\"' + (y + 9) + '\" class=\"ico\">' + icon + '</text>' +\n    '<text x=\"' + x + '\" y=\"' + (y + 58) + '\" class=\"ttl\">' + title + '</text>' +\n    '<text x=\"' + x + '\" y=\"' + (y + 76) + '\" class=\"sub\">' + line1 + '</text>' +\n    (line2 ? '<text x=\"' + x + '\" y=\"' + (y + 92) + '\" class=\"sub\">' + line2 + '</text>' : '') + '</g>';\n}\nvar hx = 360, hy = 175;\nvar svg = '<svg viewBox=\"0 0 720 390\" class=\"sg-flow\" preserveAspectRatio=\"xMidYMid meet\">';\nsvg += link('a', 110, 70, hx, hy, prod, prod > 0 ? 1 : 0, col.sun, 225, 100);\nsvg += link('g', 610, 70, hx, hy, grid, grid > 0 ? 1 : (grid < 0 ? -1 : 0), grid >= 0 ? col.imp : col.exp, 495, 100);\nsvg += link('b', 110, 270, hx, hy, batt, batt > 0 ? -1 : (batt < 0 ? 1 : 0), col.batt, 205, 258);\nsvg += link('c', 360, 290, hx, hy, load, load > 0 ? -1 : 0, col.house, 398, 238);\nsvg += link('e', 610, 270, hx, hy, ev, ev > 0 ? -1 : (ev < 0 ? 1 : 0), col.ev, 515, 258);\nsvg += '<circle cx=\"' + hx + '\" cy=\"' + hy + '\" r=\"22\" fill=\"#0F172A\"/><text x=\"' + hx + '\" y=\"' + (hy + 5) + '\" class=\"hub\">⚡</text>';\nsvg += node(110, 70, col.sun, '☀', 'House A', 'produces ' + w(prod), '', online.charAt(0) === 'A');\nsvg += node(610, 70, grid >= 0 ? col.imp : col.exp, '⌁', 'Grid', grid > 0.05 ? 'import ' + w(grid) : (grid < -0.05 ? 'export ' + w(grid) : 'balanced'), '', true);\nsvg += node(110, 270, col.batt, '▮', 'House B', 'battery ' + pct(d.b_soc), 'plan: ' + (d.battery_plan || '–'), online.charAt(1) === 'B');\nsvg += node(360, 290, col.house, '⌂', 'House C', 'uses ' + w(load), '', online.charAt(2) === 'C');\nsvg += node(610, 270, col.ev, '🚗', 'EV car', (parked ? 'parked · ' : (d.ev_state ? String(d.ev_state).toLowerCase() + ' · ' : '')) + pct(d.c_ev_soc), 'plan: ' + (d.ev_plan || '–'), online.charAt(3) === 'E');\nsvg += '</svg>';\nreturn '<div class=\"sg-wrap\">' + svg + '</div>';",
+            "markdownTextFunction": "function offlineIn(ts) {\n  var t = Number(ts);\n  var left = t > 0 ? t + 30000 - Date.now() : 0;\n  return 'animation-delay:' + (left > 0 ? left : 0) + 'ms';\n}\nvar d = (data && data.length) ? data[0] : {};\nfunction n(v) { var x = Number(v); return isNaN(x) ? 0 : x; }\nfunction w(v) { return Math.abs(v).toFixed(1) + ' W'; }\nfunction pct(v) { var x = Number(v); return (v === undefined || v === '' || isNaN(x) || x < 0) ? '–' : x.toFixed(0) + ' %'; }\nvar prod = n(d.production_w), load = n(d.household_w), grid = n(d.grid_w);\nvar batt = n(d.b_charge_w) - n(d.b_discharge_w);\nvar ev = n(d.c_charge_w) - n(d.c_discharge_w);\nvar parked = String(d.c_car_present) === 'true';\nvar col = { sun:'#F59E0B', batt:'#16A34A', house:'#7C3AED', ev:'#0891B2', imp:'#DC2626', exp:'#2563EB', idle:'#CBD5E1' };\n// One line between a node and the hub. dir 1 = towards the hub, -1 = away from it, 0 = no flow.\nfunction link(id, x1, y1, x2, y2, value, dir, color, lx, ly) {\n  var active = dir !== 0 && Math.abs(value) >= 0.05;\n  var c = active ? color : col.idle;\n  var cls = active ? (dir > 0 ? 'flow in' : 'flow out') : 'flow';\n  return '<line x1=\"' + x1 + '\" y1=\"' + y1 + '\" x2=\"' + x2 + '\" y2=\"' + y2 + '\" stroke=\"' + c + '\" class=\"' + cls + '\"/>' +\n    '<text x=\"' + lx + '\" y=\"' + ly + '\" class=\"lbl\" fill=\"' + (active ? c : '#94A3B8') + '\">' + (active ? w(value) : '0 W') + '</text>';\n}\nfunction node(x, y, color, icon, title, line1, line2, ts) {\n  return '<g' + (ts === null ? '' : ' class=\"node\" style=\"' + offlineIn(ts) + '\"') + '><circle cx=\"' + x + '\" cy=\"' + y + '\" r=\"38\" fill=\"#fff\" stroke=\"' + color + '\" stroke-width=\"3\"/>' +\n    '<text x=\"' + x + '\" y=\"' + (y + 9) + '\" class=\"ico\">' + icon + '</text>' +\n    '<text x=\"' + x + '\" y=\"' + (y + 58) + '\" class=\"ttl\">' + title + '</text>' +\n    '<text x=\"' + x + '\" y=\"' + (y + 76) + '\" class=\"sub\">' + line1 + '</text>' +\n    (line2 ? '<text x=\"' + x + '\" y=\"' + (y + 92) + '\" class=\"sub\">' + line2 + '</text>' : '') + '</g>';\n}\nvar hx = 360, hy = 175;\nvar svg = '<svg viewBox=\"0 0 720 390\" class=\"sg-flow\" preserveAspectRatio=\"xMidYMid meet\">';\nsvg += link('a', 110, 70, hx, hy, prod, prod > 0 ? 1 : 0, col.sun, 225, 100);\nsvg += link('g', 610, 70, hx, hy, grid, grid > 0 ? 1 : (grid < 0 ? -1 : 0), grid >= 0 ? col.imp : col.exp, 495, 100);\nsvg += link('b', 110, 270, hx, hy, batt, batt > 0 ? -1 : (batt < 0 ? 1 : 0), col.batt, 205, 258);\nsvg += link('c', 360, 290, hx, hy, load, load > 0 ? -1 : 0, col.house, 398, 238);\nsvg += link('e', 610, 270, hx, hy, ev, ev > 0 ? -1 : (ev < 0 ? 1 : 0), col.ev, 515, 258);\nsvg += '<circle cx=\"' + hx + '\" cy=\"' + hy + '\" r=\"22\" fill=\"#0F172A\"/><text x=\"' + hx + '\" y=\"' + (hy + 5) + '\" class=\"hub\">⚡</text>';\nsvg += node(110, 70, col.sun, '☀', 'House A', 'produces ' + w(prod), '', d.a_ts);\nsvg += node(610, 70, grid >= 0 ? col.imp : col.exp, '⌁', 'Grid', grid > 0.05 ? 'import ' + w(grid) : (grid < -0.05 ? 'export ' + w(grid) : 'balanced'), '', null);\nsvg += node(110, 270, col.batt, '▮', 'House B', 'battery ' + pct(d.b_soc), 'plan: ' + (d.battery_plan || '–'), d.b_ts);\nsvg += node(360, 290, col.house, '⌂', 'House C', 'uses ' + w(load), '', d.c_ts);\nsvg += node(610, 270, col.ev, '🚗', 'EV car', (parked ? 'parked · ' : (d.ev_state ? String(d.ev_state).toLowerCase() + ' · ' : '')) + pct(d.c_ev_soc), 'plan: ' + (d.ev_plan || '–'), d.ev_ts);\nsvg += '</svg>';\nreturn '<div class=\"sg-wrap\">' + svg + '</div>';",
             "applyDefaultMarkdownStyle": false,
-            "markdownCss": ".sg-wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:8px; box-sizing:border-box; }\n.sg-flow { width:100%; height:100%; font-family:Roboto, sans-serif; }\n.sg-flow .flow { stroke-width:4; stroke-linecap:round; stroke-dasharray:10 8; }\n.sg-flow .flow.in { animation:sg-in 1s linear infinite; }\n.sg-flow .flow.out { animation:sg-out 1s linear infinite; }\n@keyframes sg-in { from { stroke-dashoffset:18; } to { stroke-dashoffset:0; } }\n@keyframes sg-out { from { stroke-dashoffset:0; } to { stroke-dashoffset:18; } }\n.sg-flow .lbl { font-size:15px; font-weight:600; text-anchor:middle; }\n.sg-flow .ico { font-size:26px; text-anchor:middle; fill:#0F172A; }\n.sg-flow .hub { font-size:18px; text-anchor:middle; }\n.sg-flow .ttl { font-size:15px; font-weight:600; text-anchor:middle; fill:rgba(15,23,42,0.9); }\n.sg-flow .sub { font-size:13px; text-anchor:middle; fill:rgba(15,23,42,0.6); }\n.sg-flow .offline { opacity:0.4; }"
+            "markdownCss": ".sg-wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:8px; box-sizing:border-box; }\n.sg-flow { width:100%; height:100%; font-family:Roboto, sans-serif; }\n.sg-flow .flow { stroke-width:4; stroke-linecap:round; stroke-dasharray:10 8; }\n.sg-flow .flow.in { animation:sg-in 1s linear infinite; }\n.sg-flow .flow.out { animation:sg-out 1s linear infinite; }\n@keyframes sg-in { from { stroke-dashoffset:18; } to { stroke-dashoffset:0; } }\n@keyframes sg-out { from { stroke-dashoffset:0; } to { stroke-dashoffset:18; } }\n.sg-flow .lbl { font-size:15px; font-weight:600; text-anchor:middle; }\n.sg-flow .ico { font-size:26px; text-anchor:middle; fill:#0F172A; }\n.sg-flow .hub { font-size:18px; text-anchor:middle; }\n.sg-flow .ttl { font-size:15px; font-weight:600; text-anchor:middle; fill:rgba(15,23,42,0.9); }\n.sg-flow .sub { font-size:13px; text-anchor:middle; fill:rgba(15,23,42,0.6); }\n.sg-flow .node { animation:sg-node-off 1ms linear forwards; }\n@keyframes sg-node-off { to { opacity:0.4; } }"
           },
           "title": "Energy flow",
           "showTitleIcon": true,
@@ -340,7 +424,7 @@
           "titleIcon": "mdi:transmission-tower"
         },
         "id": "5a000000-0000-4000-8001-000000000002",
-        "row": 2,
+        "row": 3,
         "col": 0,
         "sizeX": 14,
         "sizeY": 10
@@ -491,7 +575,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000003",
-        "row": 2,
+        "row": 3,
         "col": 14,
         "sizeX": 5,
         "sizeY": 3
@@ -642,7 +726,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000004",
-        "row": 2,
+        "row": 3,
         "col": 19,
         "sizeX": 5,
         "sizeY": 3
@@ -793,7 +877,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000005",
-        "row": 5,
+        "row": 6,
         "col": 14,
         "sizeX": 5,
         "sizeY": 3
@@ -944,7 +1028,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000006",
-        "row": 5,
+        "row": 6,
         "col": 19,
         "sizeX": 5,
         "sizeY": 3
@@ -1104,7 +1188,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000007",
-        "row": 8,
+        "row": 9,
         "col": 14,
         "sizeX": 5,
         "sizeY": 4
@@ -1264,7 +1348,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000008",
-        "row": 8,
+        "row": 9,
         "col": 19,
         "sizeX": 5,
         "sizeY": 4
@@ -1350,9 +1434,9 @@
           "settings": {
             "useMarkdownTextFunction": true,
             "markdownTextPattern": "",
-            "markdownTextFunction": "var d = (data && data.length) ? data[0] : {};\nfunction v(k) { var x = d[k]; return (x === undefined || x === null || x === '') ? null : x; }\nfunction num(k, unit, dec) { var x = Number(v(k)); return v(k) === null || isNaN(x) ? '–' : x.toFixed(dec) + unit; }\nfunction txt(k) { return v(k) === null ? '–' : String(v(k)); }\nvar any = [\"production_w\",\"light\",\"led_on\",\"led_mode\"].some(function (k) { return v(k) !== null; });\nvar html = '<div class=\"hc\"><div class=\"hc-head\"><span class=\"hc-title\">House A</span>' +\n  '<span class=\"hc-role\" style=\"color:#F59E0B;background:#F59E0B1F\">Producer</span></div>';\nif (!any) { return html + '<div class=\"hc-empty\">No data from the device yet</div></div>'; }\nhtml += '<div class=\"hc-row\"><span>Production</span><b>' + (num('production_w', ' W', 1)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Light sensor</span><b>' + (num('light', '', 0)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>LED</span><b>' + ((txt('led_on') === 'true' ? 'on' : (txt('led_on') === 'false' ? 'off' : '–')) + ' · ' + txt('led_mode')) + '</b></div>';\nreturn html + '</div>';",
+            "markdownTextFunction": "function offlineIn(ts) {\n  var t = Number(ts);\n  var left = t > 0 ? t + 30000 - Date.now() : 0;\n  return 'animation-delay:' + (left > 0 ? left : 0) + 'ms';\n}\nvar d = (data && data.length) ? data[0] : {};\nfunction v(k) { var x = d[k]; return (x === undefined || x === null || x === '') ? null : x; }\nfunction num(k, unit, dec) { var x = Number(v(k)); return v(k) === null || isNaN(x) ? '–' : x.toFixed(dec) + unit; }\nfunction txt(k) { return v(k) === null ? '–' : String(v(k)); }\nvar keys = [\"production_w\",\"light\",\"led_on\",\"led_mode\"];\nvar any = keys.some(function (k) { return v(k) !== null; });\n// Newest update of the shown keys (\"<key>|ts\" is set by ThingsBoard).\nvar last = Math.max.apply(null, keys.map(function (k) { return Number(d[k + '|ts']) || 0; }));\nvar off = offlineIn(last);\nvar html = '<div class=\"hc\"><div class=\"hc-head\"><span class=\"hc-title\">House A</span>' +\n  '<span class=\"hc-tag\"><span class=\"hc-role hc-on\" style=\"color:#F59E0B;background:#F59E0B1F;' + (any ? off : 'animation:none') + '\">Producer</span>' +\n  (any ? '<span class=\"hc-role hc-off\" style=\"' + off + '\" title=\"Last data: ' + new Date(last).toLocaleString() + '\">Offline</span>' : '') + '</span></div>';\nif (!any) { return html + '<div class=\"hc-empty\">No data from the device yet</div></div>'; }\nhtml += '<div class=\"hc-rows\" style=\"' + off + '\">';\nhtml += '<div class=\"hc-row\"><span>Production</span><b>' + (num('production_w', ' W', 1)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Light sensor</span><b>' + (num('light', '', 0)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>LED</span><b>' + ((txt('led_on') === 'true' ? 'on' : (txt('led_on') === 'false' ? 'off' : '–')) + ' · ' + txt('led_mode')) + '</b></div>';\nreturn html + '</div></div>';",
             "applyDefaultMarkdownStyle": false,
-            "markdownCss": ".hc { height:100%; padding:14px 16px; box-sizing:border-box; font-family:Roboto, sans-serif; display:flex; flex-direction:column; gap:8px; }\n.hc-head { display:flex; align-items:center; justify-content:space-between; }\n.hc-title { font-size:16px; font-weight:600; color:rgba(15,23,42,0.9); }\n.hc-role { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }\n.hc-row { display:flex; justify-content:space-between; font-size:13px; color:rgba(15,23,42,0.6); border-bottom:1px solid rgba(15,23,42,0.06); padding-bottom:4px; }\n.hc-row b { color:rgba(15,23,42,0.87); font-weight:600; }\n.hc-empty { color:#94A3B8; font-size:13px; }"
+            "markdownCss": ".hc { height:100%; padding:14px 16px; box-sizing:border-box; font-family:Roboto, sans-serif; display:flex; flex-direction:column; gap:8px; }\n.hc-head { display:flex; align-items:center; justify-content:space-between; }\n.hc-title { font-size:16px; font-weight:600; color:rgba(15,23,42,0.9); }\n.hc-tag { display:grid; justify-items:end; }\n.hc-tag > span { grid-area:1 / 1; }\n.hc-off { opacity:0; color:#475569; background:rgba(148,163,184,0.25); animation:hc-show 1ms linear forwards; }\n.hc-on { animation:hc-hide 1ms linear forwards; }\n.hc-rows { display:flex; flex-direction:column; gap:8px; animation:hc-dim 1ms linear forwards; }\n@keyframes hc-show { to { opacity:1; } }\n@keyframes hc-hide { to { opacity:0; } }\n@keyframes hc-dim { to { opacity:0.4; } }\n.hc-role { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }\n.hc-row { display:flex; justify-content:space-between; font-size:13px; color:rgba(15,23,42,0.6); border-bottom:1px solid rgba(15,23,42,0.06); padding-bottom:4px; }\n.hc-row b { color:rgba(15,23,42,0.87); font-weight:600; }\n.hc-empty { color:#94A3B8; font-size:13px; }"
           },
           "title": "House A",
           "showTitleIcon": false,
@@ -1369,7 +1453,7 @@
           "showLegend": false
         },
         "id": "5a000000-0000-4000-8001-000000000009",
-        "row": 12,
+        "row": 13,
         "col": 0,
         "sizeX": 6,
         "sizeY": 4
@@ -1455,9 +1539,9 @@
           "settings": {
             "useMarkdownTextFunction": true,
             "markdownTextPattern": "",
-            "markdownTextFunction": "var d = (data && data.length) ? data[0] : {};\nfunction v(k) { var x = d[k]; return (x === undefined || x === null || x === '') ? null : x; }\nfunction num(k, unit, dec) { var x = Number(v(k)); return v(k) === null || isNaN(x) ? '–' : x.toFixed(dec) + unit; }\nfunction txt(k) { return v(k) === null ? '–' : String(v(k)); }\nvar any = [\"soc\",\"mode\",\"charge_w\",\"discharge_w\"].some(function (k) { return v(k) !== null; });\nvar html = '<div class=\"hc\"><div class=\"hc-head\"><span class=\"hc-title\">House B</span>' +\n  '<span class=\"hc-role\" style=\"color:#16A34A;background:#16A34A1F\">Storage</span></div>';\nif (!any) { return html + '<div class=\"hc-empty\">No data from the device yet</div></div>'; }\nhtml += '<div class=\"hc-row\"><span>State of charge</span><b>' + (num('soc', ' %', 1)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Mode</span><b>' + (txt('mode')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Charging</span><b>' + (num('charge_w', ' W', 1)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Discharging</span><b>' + (num('discharge_w', ' W', 1)) + '</b></div>';\nreturn html + '</div>';",
+            "markdownTextFunction": "function offlineIn(ts) {\n  var t = Number(ts);\n  var left = t > 0 ? t + 30000 - Date.now() : 0;\n  return 'animation-delay:' + (left > 0 ? left : 0) + 'ms';\n}\nvar d = (data && data.length) ? data[0] : {};\nfunction v(k) { var x = d[k]; return (x === undefined || x === null || x === '') ? null : x; }\nfunction num(k, unit, dec) { var x = Number(v(k)); return v(k) === null || isNaN(x) ? '–' : x.toFixed(dec) + unit; }\nfunction txt(k) { return v(k) === null ? '–' : String(v(k)); }\nvar keys = [\"soc\",\"mode\",\"charge_w\",\"discharge_w\"];\nvar any = keys.some(function (k) { return v(k) !== null; });\n// Newest update of the shown keys (\"<key>|ts\" is set by ThingsBoard).\nvar last = Math.max.apply(null, keys.map(function (k) { return Number(d[k + '|ts']) || 0; }));\nvar off = offlineIn(last);\nvar html = '<div class=\"hc\"><div class=\"hc-head\"><span class=\"hc-title\">House B</span>' +\n  '<span class=\"hc-tag\"><span class=\"hc-role hc-on\" style=\"color:#16A34A;background:#16A34A1F;' + (any ? off : 'animation:none') + '\">Storage</span>' +\n  (any ? '<span class=\"hc-role hc-off\" style=\"' + off + '\" title=\"Last data: ' + new Date(last).toLocaleString() + '\">Offline</span>' : '') + '</span></div>';\nif (!any) { return html + '<div class=\"hc-empty\">No data from the device yet</div></div>'; }\nhtml += '<div class=\"hc-rows\" style=\"' + off + '\">';\nhtml += '<div class=\"hc-row\"><span>State of charge</span><b>' + (num('soc', ' %', 1)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Mode</span><b>' + (txt('mode')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Charging</span><b>' + (num('charge_w', ' W', 1)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Discharging</span><b>' + (num('discharge_w', ' W', 1)) + '</b></div>';\nreturn html + '</div></div>';",
             "applyDefaultMarkdownStyle": false,
-            "markdownCss": ".hc { height:100%; padding:14px 16px; box-sizing:border-box; font-family:Roboto, sans-serif; display:flex; flex-direction:column; gap:8px; }\n.hc-head { display:flex; align-items:center; justify-content:space-between; }\n.hc-title { font-size:16px; font-weight:600; color:rgba(15,23,42,0.9); }\n.hc-role { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }\n.hc-row { display:flex; justify-content:space-between; font-size:13px; color:rgba(15,23,42,0.6); border-bottom:1px solid rgba(15,23,42,0.06); padding-bottom:4px; }\n.hc-row b { color:rgba(15,23,42,0.87); font-weight:600; }\n.hc-empty { color:#94A3B8; font-size:13px; }"
+            "markdownCss": ".hc { height:100%; padding:14px 16px; box-sizing:border-box; font-family:Roboto, sans-serif; display:flex; flex-direction:column; gap:8px; }\n.hc-head { display:flex; align-items:center; justify-content:space-between; }\n.hc-title { font-size:16px; font-weight:600; color:rgba(15,23,42,0.9); }\n.hc-tag { display:grid; justify-items:end; }\n.hc-tag > span { grid-area:1 / 1; }\n.hc-off { opacity:0; color:#475569; background:rgba(148,163,184,0.25); animation:hc-show 1ms linear forwards; }\n.hc-on { animation:hc-hide 1ms linear forwards; }\n.hc-rows { display:flex; flex-direction:column; gap:8px; animation:hc-dim 1ms linear forwards; }\n@keyframes hc-show { to { opacity:1; } }\n@keyframes hc-hide { to { opacity:0; } }\n@keyframes hc-dim { to { opacity:0.4; } }\n.hc-role { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }\n.hc-row { display:flex; justify-content:space-between; font-size:13px; color:rgba(15,23,42,0.6); border-bottom:1px solid rgba(15,23,42,0.06); padding-bottom:4px; }\n.hc-row b { color:rgba(15,23,42,0.87); font-weight:600; }\n.hc-empty { color:#94A3B8; font-size:13px; }"
           },
           "title": "House B",
           "showTitleIcon": false,
@@ -1474,7 +1558,7 @@
           "showLegend": false
         },
         "id": "5a000000-0000-4000-8001-000000000010",
-        "row": 12,
+        "row": 13,
         "col": 6,
         "sizeX": 6,
         "sizeY": 4
@@ -1588,9 +1672,9 @@
           "settings": {
             "useMarkdownTextFunction": true,
             "markdownTextPattern": "",
-            "markdownTextFunction": "var d = (data && data.length) ? data[0] : {};\nfunction v(k) { var x = d[k]; return (x === undefined || x === null || x === '') ? null : x; }\nfunction num(k, unit, dec) { var x = Number(v(k)); return v(k) === null || isNaN(x) ? '–' : x.toFixed(dec) + unit; }\nfunction txt(k) { return v(k) === null ? '–' : String(v(k)); }\nvar any = [\"consumption_w\",\"car_present\",\"simulation_status\",\"scenario\",\"charge_w\",\"discharge_w\"].some(function (k) { return v(k) !== null; });\nvar html = '<div class=\"hc\"><div class=\"hc-head\"><span class=\"hc-title\">House C</span>' +\n  '<span class=\"hc-role\" style=\"color:#7C3AED;background:#7C3AED1F\">Consumer</span></div>';\nif (!any) { return html + '<div class=\"hc-empty\">No data from the device yet</div></div>'; }\nhtml += '<div class=\"hc-row\"><span>Household load</span><b>' + (num('consumption_w', ' W', 1)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Car present</span><b>' + (txt('car_present') === 'true' ? 'yes' : (txt('car_present') === 'false' ? 'no' : '–')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Session</span><b>' + (txt('simulation_status') + ' · ' + txt('scenario')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>EV charge / feed</span><b>' + (num('charge_w', ' W', 1) + ' / ' + num('discharge_w', ' W', 1)) + '</b></div>';\nreturn html + '</div>';",
+            "markdownTextFunction": "function offlineIn(ts) {\n  var t = Number(ts);\n  var left = t > 0 ? t + 30000 - Date.now() : 0;\n  return 'animation-delay:' + (left > 0 ? left : 0) + 'ms';\n}\nvar d = (data && data.length) ? data[0] : {};\nfunction v(k) { var x = d[k]; return (x === undefined || x === null || x === '') ? null : x; }\nfunction num(k, unit, dec) { var x = Number(v(k)); return v(k) === null || isNaN(x) ? '–' : x.toFixed(dec) + unit; }\nfunction txt(k) { return v(k) === null ? '–' : String(v(k)); }\nvar keys = [\"consumption_w\",\"car_present\",\"simulation_status\",\"scenario\",\"charge_w\",\"discharge_w\"];\nvar any = keys.some(function (k) { return v(k) !== null; });\n// Newest update of the shown keys (\"<key>|ts\" is set by ThingsBoard).\nvar last = Math.max.apply(null, keys.map(function (k) { return Number(d[k + '|ts']) || 0; }));\nvar off = offlineIn(last);\nvar html = '<div class=\"hc\"><div class=\"hc-head\"><span class=\"hc-title\">House C</span>' +\n  '<span class=\"hc-tag\"><span class=\"hc-role hc-on\" style=\"color:#7C3AED;background:#7C3AED1F;' + (any ? off : 'animation:none') + '\">Consumer</span>' +\n  (any ? '<span class=\"hc-role hc-off\" style=\"' + off + '\" title=\"Last data: ' + new Date(last).toLocaleString() + '\">Offline</span>' : '') + '</span></div>';\nif (!any) { return html + '<div class=\"hc-empty\">No data from the device yet</div></div>'; }\nhtml += '<div class=\"hc-rows\" style=\"' + off + '\">';\nhtml += '<div class=\"hc-row\"><span>Household load</span><b>' + (num('consumption_w', ' W', 1)) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Car present</span><b>' + (txt('car_present') === 'true' ? 'yes' : (txt('car_present') === 'false' ? 'no' : '–')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Session</span><b>' + (txt('simulation_status') + ' · ' + txt('scenario')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>EV charge / feed</span><b>' + (num('charge_w', ' W', 1) + ' / ' + num('discharge_w', ' W', 1)) + '</b></div>';\nreturn html + '</div></div>';",
             "applyDefaultMarkdownStyle": false,
-            "markdownCss": ".hc { height:100%; padding:14px 16px; box-sizing:border-box; font-family:Roboto, sans-serif; display:flex; flex-direction:column; gap:8px; }\n.hc-head { display:flex; align-items:center; justify-content:space-between; }\n.hc-title { font-size:16px; font-weight:600; color:rgba(15,23,42,0.9); }\n.hc-role { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }\n.hc-row { display:flex; justify-content:space-between; font-size:13px; color:rgba(15,23,42,0.6); border-bottom:1px solid rgba(15,23,42,0.06); padding-bottom:4px; }\n.hc-row b { color:rgba(15,23,42,0.87); font-weight:600; }\n.hc-empty { color:#94A3B8; font-size:13px; }"
+            "markdownCss": ".hc { height:100%; padding:14px 16px; box-sizing:border-box; font-family:Roboto, sans-serif; display:flex; flex-direction:column; gap:8px; }\n.hc-head { display:flex; align-items:center; justify-content:space-between; }\n.hc-title { font-size:16px; font-weight:600; color:rgba(15,23,42,0.9); }\n.hc-tag { display:grid; justify-items:end; }\n.hc-tag > span { grid-area:1 / 1; }\n.hc-off { opacity:0; color:#475569; background:rgba(148,163,184,0.25); animation:hc-show 1ms linear forwards; }\n.hc-on { animation:hc-hide 1ms linear forwards; }\n.hc-rows { display:flex; flex-direction:column; gap:8px; animation:hc-dim 1ms linear forwards; }\n@keyframes hc-show { to { opacity:1; } }\n@keyframes hc-hide { to { opacity:0; } }\n@keyframes hc-dim { to { opacity:0.4; } }\n.hc-role { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }\n.hc-row { display:flex; justify-content:space-between; font-size:13px; color:rgba(15,23,42,0.6); border-bottom:1px solid rgba(15,23,42,0.06); padding-bottom:4px; }\n.hc-row b { color:rgba(15,23,42,0.87); font-weight:600; }\n.hc-empty { color:#94A3B8; font-size:13px; }"
           },
           "title": "House C",
           "showTitleIcon": false,
@@ -1607,7 +1691,7 @@
           "showLegend": false
         },
         "id": "5a000000-0000-4000-8001-000000000011",
-        "row": 12,
+        "row": 13,
         "col": 12,
         "sizeX": 6,
         "sizeY": 4
@@ -1693,9 +1777,9 @@
           "settings": {
             "useMarkdownTextFunction": true,
             "markdownTextPattern": "",
-            "markdownTextFunction": "var d = (data && data.length) ? data[0] : {};\nfunction v(k) { var x = d[k]; return (x === undefined || x === null || x === '') ? null : x; }\nfunction num(k, unit, dec) { var x = Number(v(k)); return v(k) === null || isNaN(x) ? '–' : x.toFixed(dec) + unit; }\nfunction txt(k) { return v(k) === null ? '–' : String(v(k)); }\nvar any = [\"state\",\"reason\",\"left\",\"right\"].some(function (k) { return v(k) !== null; });\nvar html = '<div class=\"hc\"><div class=\"hc-head\"><span class=\"hc-title\">EV car</span>' +\n  '<span class=\"hc-role\" style=\"color:#0891B2;background:#0891B21F\">Vehicle</span></div>';\nif (!any) { return html + '<div class=\"hc-empty\">No data from the device yet</div></div>'; }\nhtml += '<div class=\"hc-row\"><span>State</span><b>' + (txt('state')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Reason</span><b>' + (txt('reason')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Motors L / R</span><b>' + (txt('left') + ' / ' + txt('right')) + '</b></div>';\nreturn html + '</div>';",
+            "markdownTextFunction": "function offlineIn(ts) {\n  var t = Number(ts);\n  var left = t > 0 ? t + 30000 - Date.now() : 0;\n  return 'animation-delay:' + (left > 0 ? left : 0) + 'ms';\n}\nvar d = (data && data.length) ? data[0] : {};\nfunction v(k) { var x = d[k]; return (x === undefined || x === null || x === '') ? null : x; }\nfunction num(k, unit, dec) { var x = Number(v(k)); return v(k) === null || isNaN(x) ? '–' : x.toFixed(dec) + unit; }\nfunction txt(k) { return v(k) === null ? '–' : String(v(k)); }\nvar keys = [\"state\",\"reason\",\"left\",\"right\"];\nvar any = keys.some(function (k) { return v(k) !== null; });\n// Newest update of the shown keys (\"<key>|ts\" is set by ThingsBoard).\nvar last = Math.max.apply(null, keys.map(function (k) { return Number(d[k + '|ts']) || 0; }));\nvar off = offlineIn(last);\nvar html = '<div class=\"hc\"><div class=\"hc-head\"><span class=\"hc-title\">EV car</span>' +\n  '<span class=\"hc-tag\"><span class=\"hc-role hc-on\" style=\"color:#0891B2;background:#0891B21F;' + (any ? off : 'animation:none') + '\">Vehicle</span>' +\n  (any ? '<span class=\"hc-role hc-off\" style=\"' + off + '\" title=\"Last data: ' + new Date(last).toLocaleString() + '\">Offline</span>' : '') + '</span></div>';\nif (!any) { return html + '<div class=\"hc-empty\">No data from the device yet</div></div>'; }\nhtml += '<div class=\"hc-rows\" style=\"' + off + '\">';\nhtml += '<div class=\"hc-row\"><span>State</span><b>' + (txt('state')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Reason</span><b>' + (txt('reason')) + '</b></div>';\nhtml += '<div class=\"hc-row\"><span>Motors L / R</span><b>' + (txt('left') + ' / ' + txt('right')) + '</b></div>';\nreturn html + '</div></div>';",
             "applyDefaultMarkdownStyle": false,
-            "markdownCss": ".hc { height:100%; padding:14px 16px; box-sizing:border-box; font-family:Roboto, sans-serif; display:flex; flex-direction:column; gap:8px; }\n.hc-head { display:flex; align-items:center; justify-content:space-between; }\n.hc-title { font-size:16px; font-weight:600; color:rgba(15,23,42,0.9); }\n.hc-role { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }\n.hc-row { display:flex; justify-content:space-between; font-size:13px; color:rgba(15,23,42,0.6); border-bottom:1px solid rgba(15,23,42,0.06); padding-bottom:4px; }\n.hc-row b { color:rgba(15,23,42,0.87); font-weight:600; }\n.hc-empty { color:#94A3B8; font-size:13px; }"
+            "markdownCss": ".hc { height:100%; padding:14px 16px; box-sizing:border-box; font-family:Roboto, sans-serif; display:flex; flex-direction:column; gap:8px; }\n.hc-head { display:flex; align-items:center; justify-content:space-between; }\n.hc-title { font-size:16px; font-weight:600; color:rgba(15,23,42,0.9); }\n.hc-tag { display:grid; justify-items:end; }\n.hc-tag > span { grid-area:1 / 1; }\n.hc-off { opacity:0; color:#475569; background:rgba(148,163,184,0.25); animation:hc-show 1ms linear forwards; }\n.hc-on { animation:hc-hide 1ms linear forwards; }\n.hc-rows { display:flex; flex-direction:column; gap:8px; animation:hc-dim 1ms linear forwards; }\n@keyframes hc-show { to { opacity:1; } }\n@keyframes hc-hide { to { opacity:0; } }\n@keyframes hc-dim { to { opacity:0.4; } }\n.hc-role { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }\n.hc-row { display:flex; justify-content:space-between; font-size:13px; color:rgba(15,23,42,0.6); border-bottom:1px solid rgba(15,23,42,0.06); padding-bottom:4px; }\n.hc-row b { color:rgba(15,23,42,0.87); font-weight:600; }\n.hc-empty { color:#94A3B8; font-size:13px; }"
           },
           "title": "EV car",
           "showTitleIcon": false,
@@ -1712,7 +1796,7 @@
           "showLegend": false
         },
         "id": "5a000000-0000-4000-8001-000000000012",
-        "row": 12,
+        "row": 13,
         "col": 18,
         "sizeX": 6,
         "sizeY": 4
@@ -2505,7 +2589,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000013",
-        "row": 16,
+        "row": 17,
         "col": 0,
         "sizeX": 16,
         "sizeY": 7
@@ -2933,7 +3017,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000014",
-        "row": 16,
+        "row": 17,
         "col": 16,
         "sizeX": 8,
         "sizeY": 7
@@ -3289,7 +3373,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000015",
-        "row": 23,
+        "row": 24,
         "col": 0,
         "sizeX": 12,
         "sizeY": 5
@@ -3645,7 +3729,7 @@
           }
         },
         "id": "5a000000-0000-4000-8001-000000000016",
-        "row": 23,
+        "row": 24,
         "col": 12,
         "sizeX": 12,
         "sizeY": 5
@@ -3660,7 +3744,7 @@
             "widgets": {
               "5a000000-0000-4000-8001-000000000001": {
                 "sizeX": 24,
-                "sizeY": 2,
+                "sizeY": 3,
                 "row": 0,
                 "col": 0,
                 "mobileOrder": 1,
@@ -3669,7 +3753,7 @@
               "5a000000-0000-4000-8001-000000000002": {
                 "sizeX": 14,
                 "sizeY": 10,
-                "row": 2,
+                "row": 3,
                 "col": 0,
                 "mobileOrder": 2,
                 "resizable": true
@@ -3677,7 +3761,7 @@
               "5a000000-0000-4000-8001-000000000003": {
                 "sizeX": 5,
                 "sizeY": 3,
-                "row": 2,
+                "row": 3,
                 "col": 14,
                 "mobileOrder": 3,
                 "resizable": true
@@ -3685,7 +3769,7 @@
               "5a000000-0000-4000-8001-000000000004": {
                 "sizeX": 5,
                 "sizeY": 3,
-                "row": 2,
+                "row": 3,
                 "col": 19,
                 "mobileOrder": 4,
                 "resizable": true
@@ -3693,7 +3777,7 @@
               "5a000000-0000-4000-8001-000000000005": {
                 "sizeX": 5,
                 "sizeY": 3,
-                "row": 5,
+                "row": 6,
                 "col": 14,
                 "mobileOrder": 5,
                 "resizable": true
@@ -3701,7 +3785,7 @@
               "5a000000-0000-4000-8001-000000000006": {
                 "sizeX": 5,
                 "sizeY": 3,
-                "row": 5,
+                "row": 6,
                 "col": 19,
                 "mobileOrder": 6,
                 "resizable": true
@@ -3709,7 +3793,7 @@
               "5a000000-0000-4000-8001-000000000007": {
                 "sizeX": 5,
                 "sizeY": 4,
-                "row": 8,
+                "row": 9,
                 "col": 14,
                 "mobileOrder": 7,
                 "resizable": true
@@ -3717,7 +3801,7 @@
               "5a000000-0000-4000-8001-000000000008": {
                 "sizeX": 5,
                 "sizeY": 4,
-                "row": 8,
+                "row": 9,
                 "col": 19,
                 "mobileOrder": 8,
                 "resizable": true
@@ -3725,7 +3809,7 @@
               "5a000000-0000-4000-8001-000000000009": {
                 "sizeX": 6,
                 "sizeY": 4,
-                "row": 12,
+                "row": 13,
                 "col": 0,
                 "mobileOrder": 9,
                 "resizable": true
@@ -3733,7 +3817,7 @@
               "5a000000-0000-4000-8001-000000000010": {
                 "sizeX": 6,
                 "sizeY": 4,
-                "row": 12,
+                "row": 13,
                 "col": 6,
                 "mobileOrder": 10,
                 "resizable": true
@@ -3741,7 +3825,7 @@
               "5a000000-0000-4000-8001-000000000011": {
                 "sizeX": 6,
                 "sizeY": 4,
-                "row": 12,
+                "row": 13,
                 "col": 12,
                 "mobileOrder": 11,
                 "resizable": true
@@ -3749,7 +3833,7 @@
               "5a000000-0000-4000-8001-000000000012": {
                 "sizeX": 6,
                 "sizeY": 4,
-                "row": 12,
+                "row": 13,
                 "col": 18,
                 "mobileOrder": 12,
                 "resizable": true
@@ -3757,7 +3841,7 @@
               "5a000000-0000-4000-8001-000000000013": {
                 "sizeX": 16,
                 "sizeY": 7,
-                "row": 16,
+                "row": 17,
                 "col": 0,
                 "mobileOrder": 13,
                 "resizable": true
@@ -3765,7 +3849,7 @@
               "5a000000-0000-4000-8001-000000000014": {
                 "sizeX": 8,
                 "sizeY": 7,
-                "row": 16,
+                "row": 17,
                 "col": 16,
                 "mobileOrder": 14,
                 "resizable": true
@@ -3773,7 +3857,7 @@
               "5a000000-0000-4000-8001-000000000015": {
                 "sizeX": 12,
                 "sizeY": 5,
-                "row": 23,
+                "row": 24,
                 "col": 0,
                 "mobileOrder": 15,
                 "resizable": true
@@ -3781,7 +3865,7 @@
               "5a000000-0000-4000-8001-000000000016": {
                 "sizeX": 12,
                 "sizeY": 5,
-                "row": 23,
+                "row": 24,
                 "col": 12,
                 "mobileOrder": 16,
                 "resizable": true

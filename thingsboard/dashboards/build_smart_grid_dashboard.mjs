@@ -142,14 +142,25 @@ function stateChart(title, aliasId, name, label, color, states) {
   return w;
 }
 
+// ---- offline marking ------------------------------------------------------------------------------
+// A widget redraws only when new data arrives, so a house that goes silent would keep looking live.
+// Each marked element therefore gets a CSS animation that switches it to its offline look as soon as
+// the last message is STALE_MS old, with no redraw needed. STALE_MS matches staleMs in balance.tbel.
+const STALE_MS = 30000;
+// JS for the card functions: offlineIn(ts) = animation delay until the element counts as offline.
+const offlineFn = `function offlineIn(ts) {
+  var t = Number(ts);
+  var left = t > 0 ? t + ${STALE_MS} - Date.now() : 0;
+  return 'animation-delay:' + (left > 0 ? left : 0) + 'ms';
+}
+`;
+
 // ---- 1. header -----------------------------------------------------------------------------------
-const headerFn = `var d = (data && data.length) ? data[0] : {};
-var online = String(d.houses_online || '----');
-var names = [['A', 'House A'], ['B', 'House B'], ['C', 'House C'], ['E', 'EV car']];
+const headerFn = `${offlineFn}var d = (data && data.length) ? data[0] : {};
+var names = [['a_ts', 'House A'], ['b_ts', 'House B'], ['c_ts', 'House C'], ['ev_ts', 'EV car']];
 var chips = '';
 for (var i = 0; i < names.length; i++) {
-  var on = online.charAt(i) === names[i][0];
-  chips += '<span class="sg-chip ' + (on ? 'on' : 'off') + '"><span class="sg-dot"></span>' + names[i][1] + '</span>';
+  chips += '<span class="sg-chip" style="' + offlineIn(d[names[i][0]]) + '"><span class="sg-dot"></span>' + names[i][1] + '</span>';
 }
 var enabled = d.balancing_enabled === undefined || d.balancing_enabled === '' || String(d.balancing_enabled) === 'true';
 var mode = enabled ? '<span class="sg-pill auto">Balancing active</span>' : '<span class="sg-pill paused">Balancing paused</span>';
@@ -162,30 +173,29 @@ return '<div class="sg">' +
   '<div class="sg-right"><div class="sg-chips">' + chips + '</div>' + mode +
   '<div class="sg-grid" style="color:' + gridColor + '">' + gridText + '</div></div></div>';`;
 const headerCss = `.sg { display:flex; align-items:center; justify-content:space-between; height:100%; padding:0 24px;
-  box-sizing:border-box; font-family:Roboto, sans-serif; gap:16px; flex-wrap:wrap; }
+  box-sizing:border-box; font-family:Roboto, sans-serif; gap:4px 16px; flex-wrap:wrap; align-content:center; }
 .sg-title { font-size:24px; font-weight:600; color:rgba(15,23,42,0.9); letter-spacing:-0.2px; }
 .sg-sep { color:${C.sun}; }
 .sg-sub { font-size:13px; color:rgba(15,23,42,0.54); margin-top:2px; }
-.sg-right { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-.sg-chips { display:flex; gap:6px; }
+.sg-right { display:flex; align-items:center; gap:6px 16px; flex-wrap:wrap; }
+.sg-chips { display:flex; gap:6px; flex-wrap:wrap; }
 .sg-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:500; }
-.sg-chip.on { background:rgba(22,163,74,0.12); color:#15803D; }
-.sg-chip.off { background:rgba(148,163,184,0.16); color:#64748B; }
+.sg-chip { background:rgba(22,163,74,0.12); color:#15803D; animation:sg-chip-off 1ms linear forwards; }
+@keyframes sg-chip-off { to { background:rgba(148,163,184,0.16); color:#64748B; } }
 .sg-dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
 .sg-pill { padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; }
 .sg-pill.auto { background:rgba(37,99,235,0.1); color:#1D4ED8; }
 .sg-pill.paused { background:rgba(245,158,11,0.14); color:#B45309; }
 .sg-grid { font-size:18px; font-weight:600; min-width:150px; text-align:right; }`;
-place(markdown('Smart grid header', [datasource(A.grid, ['houses_online', 'balancing_enabled', 'grid_w'].map(n => key(n)))], headerFn, headerCss), 0, 0, 24, 2);
+place(markdown('Smart grid header', [datasource(A.grid, ['a_ts', 'b_ts', 'c_ts', 'ev_ts', 'balancing_enabled', 'grid_w'].map(n => key(n)))], headerFn, headerCss), 0, 0, 24, 3);
 
 // ---- 2. energy flow ------------------------------------------------------------------------------
 const flowKeys = ['production_w', 'household_w', 'grid_w', 'b_soc', 'b_charge_w', 'b_discharge_w', 'c_ev_soc',
-  'c_charge_w', 'c_discharge_w', 'c_car_present', 'ev_state', 'battery_plan', 'ev_plan', 'houses_online'];
-const flowFn = `var d = (data && data.length) ? data[0] : {};
+  'c_charge_w', 'c_discharge_w', 'c_car_present', 'ev_state', 'battery_plan', 'ev_plan', 'a_ts', 'b_ts', 'c_ts', 'ev_ts'];
+const flowFn = `${offlineFn}var d = (data && data.length) ? data[0] : {};
 function n(v) { var x = Number(v); return isNaN(x) ? 0 : x; }
 function w(v) { return Math.abs(v).toFixed(1) + ' W'; }
 function pct(v) { var x = Number(v); return (v === undefined || v === '' || isNaN(x) || x < 0) ? '–' : x.toFixed(0) + ' %'; }
-var online = String(d.houses_online || '----');
 var prod = n(d.production_w), load = n(d.household_w), grid = n(d.grid_w);
 var batt = n(d.b_charge_w) - n(d.b_discharge_w);
 var ev = n(d.c_charge_w) - n(d.c_discharge_w);
@@ -199,8 +209,8 @@ function link(id, x1, y1, x2, y2, value, dir, color, lx, ly) {
   return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c + '" class="' + cls + '"/>' +
     '<text x="' + lx + '" y="' + ly + '" class="lbl" fill="' + (active ? c : '#94A3B8') + '">' + (active ? w(value) : '0 W') + '</text>';
 }
-function node(x, y, color, icon, title, line1, line2, on) {
-  return '<g class="node' + (on ? '' : ' offline') + '"><circle cx="' + x + '" cy="' + y + '" r="38" fill="#fff" stroke="' + color + '" stroke-width="3"/>' +
+function node(x, y, color, icon, title, line1, line2, ts) {
+  return '<g' + (ts === null ? '' : ' class="node" style="' + offlineIn(ts) + '"') + '><circle cx="' + x + '" cy="' + y + '" r="38" fill="#fff" stroke="' + color + '" stroke-width="3"/>' +
     '<text x="' + x + '" y="' + (y + 9) + '" class="ico">' + icon + '</text>' +
     '<text x="' + x + '" y="' + (y + 58) + '" class="ttl">' + title + '</text>' +
     '<text x="' + x + '" y="' + (y + 76) + '" class="sub">' + line1 + '</text>' +
@@ -214,11 +224,11 @@ svg += link('b', 110, 270, hx, hy, batt, batt > 0 ? -1 : (batt < 0 ? 1 : 0), col
 svg += link('c', 360, 290, hx, hy, load, load > 0 ? -1 : 0, col.house, 398, 238);
 svg += link('e', 610, 270, hx, hy, ev, ev > 0 ? -1 : (ev < 0 ? 1 : 0), col.ev, 515, 258);
 svg += '<circle cx="' + hx + '" cy="' + hy + '" r="22" fill="#0F172A"/><text x="' + hx + '" y="' + (hy + 5) + '" class="hub">⚡</text>';
-svg += node(110, 70, col.sun, '☀', 'House A', 'produces ' + w(prod), '', online.charAt(0) === 'A');
-svg += node(610, 70, grid >= 0 ? col.imp : col.exp, '⌁', 'Grid', grid > 0.05 ? 'import ' + w(grid) : (grid < -0.05 ? 'export ' + w(grid) : 'balanced'), '', true);
-svg += node(110, 270, col.batt, '▮', 'House B', 'battery ' + pct(d.b_soc), 'plan: ' + (d.battery_plan || '–'), online.charAt(1) === 'B');
-svg += node(360, 290, col.house, '⌂', 'House C', 'uses ' + w(load), '', online.charAt(2) === 'C');
-svg += node(610, 270, col.ev, '🚗', 'EV car', (parked ? 'parked · ' : (d.ev_state ? String(d.ev_state).toLowerCase() + ' · ' : '')) + pct(d.c_ev_soc), 'plan: ' + (d.ev_plan || '–'), online.charAt(3) === 'E');
+svg += node(110, 70, col.sun, '☀', 'House A', 'produces ' + w(prod), '', d.a_ts);
+svg += node(610, 70, grid >= 0 ? col.imp : col.exp, '⌁', 'Grid', grid > 0.05 ? 'import ' + w(grid) : (grid < -0.05 ? 'export ' + w(grid) : 'balanced'), '', null);
+svg += node(110, 270, col.batt, '▮', 'House B', 'battery ' + pct(d.b_soc), 'plan: ' + (d.battery_plan || '–'), d.b_ts);
+svg += node(360, 290, col.house, '⌂', 'House C', 'uses ' + w(load), '', d.c_ts);
+svg += node(610, 270, col.ev, '🚗', 'EV car', (parked ? 'parked · ' : (d.ev_state ? String(d.ev_state).toLowerCase() + ' · ' : '')) + pct(d.c_ev_soc), 'plan: ' + (d.ev_plan || '–'), d.ev_ts);
 svg += '</svg>';
 return '<div class="sg-wrap">' + svg + '</div>';`;
 const flowCss = `.sg-wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:8px; box-sizing:border-box; }
@@ -233,42 +243,57 @@ const flowCss = `.sg-wrap { width:100%; height:100%; display:flex; align-items:c
 .sg-flow .hub { font-size:18px; text-anchor:middle; }
 .sg-flow .ttl { font-size:15px; font-weight:600; text-anchor:middle; fill:rgba(15,23,42,0.9); }
 .sg-flow .sub { font-size:13px; text-anchor:middle; fill:rgba(15,23,42,0.6); }
-.sg-flow .offline { opacity:0.4; }`;
+.sg-flow .node { animation:sg-node-off 1ms linear forwards; }
+@keyframes sg-node-off { to { opacity:0.4; } }`;
 const flow = markdown('Energy flow', [datasource(A.grid, flowKeys.map(n => key(n)))], flowFn, flowCss);
 flow.config.showTitle = true;
 flow.config.titleIcon = 'mdi:transmission-tower';
 flow.config.showTitleIcon = true;
 flow.config.dropShadow = true;
-place(flow, 0, 2, 14, 10);
+place(flow, 0, 3, 14, 10);
 
 // ---- 3. key figures ------------------------------------------------------------------------------
-place(valueCard(A.grid, 'grid_import_w', 'Grid import', 'mdi:transmission-tower-import', C.grid), 14, 2, 5, 3);
-place(valueCard(A.grid, 'grid_export_w', 'Grid export', 'mdi:transmission-tower-export', C.export), 19, 2, 5, 3);
-place(valueCard(A.grid, 'production_w', 'Production (A)', 'mdi:solar-power', C.sun), 14, 5, 5, 3);
-place(valueCard(A.grid, 'household_w', 'Household (C)', 'mdi:home-lightning-bolt', C.house), 19, 5, 5, 3);
-place(batteryCard(A.grid, 'b_soc', 'House B battery', 'mdi:home-battery'), 14, 8, 5, 4);
-place(batteryCard(A.grid, 'c_ev_soc', 'EV battery', 'mdi:car-electric'), 19, 8, 5, 4);
+place(valueCard(A.grid, 'grid_import_w', 'Grid import', 'mdi:transmission-tower-import', C.grid), 14, 3, 5, 3);
+place(valueCard(A.grid, 'grid_export_w', 'Grid export', 'mdi:transmission-tower-export', C.export), 19, 3, 5, 3);
+place(valueCard(A.grid, 'production_w', 'Production (A)', 'mdi:solar-power', C.sun), 14, 6, 5, 3);
+place(valueCard(A.grid, 'household_w', 'Household (C)', 'mdi:home-lightning-bolt', C.house), 19, 6, 5, 3);
+place(batteryCard(A.grid, 'b_soc', 'House B battery', 'mdi:home-battery'), 14, 9, 5, 4);
+place(batteryCard(A.grid, 'c_ev_soc', 'EV battery', 'mdi:car-electric'), 19, 9, 5, 4);
 
 // ---- 4. one card per house, read directly from the devices --------------------------------------
 const cardCss = `.hc { height:100%; padding:14px 16px; box-sizing:border-box; font-family:Roboto, sans-serif; display:flex; flex-direction:column; gap:8px; }
 .hc-head { display:flex; align-items:center; justify-content:space-between; }
 .hc-title { font-size:16px; font-weight:600; color:rgba(15,23,42,0.9); }
+.hc-tag { display:grid; justify-items:end; }
+.hc-tag > span { grid-area:1 / 1; }
+.hc-off { opacity:0; color:#475569; background:rgba(148,163,184,0.25); animation:hc-show 1ms linear forwards; }
+.hc-on { animation:hc-hide 1ms linear forwards; }
+.hc-rows { display:flex; flex-direction:column; gap:8px; animation:hc-dim 1ms linear forwards; }
+@keyframes hc-show { to { opacity:1; } }
+@keyframes hc-hide { to { opacity:0; } }
+@keyframes hc-dim { to { opacity:0.4; } }
 .hc-role { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }
 .hc-row { display:flex; justify-content:space-between; font-size:13px; color:rgba(15,23,42,0.6); border-bottom:1px solid rgba(15,23,42,0.06); padding-bottom:4px; }
 .hc-row b { color:rgba(15,23,42,0.87); font-weight:600; }
 .hc-empty { color:#94A3B8; font-size:13px; }`;
 function houseCard(title, role, color, aliasId, rows) {
   const keys = [...new Set(rows.flatMap(r => r[1]))];
-  const fn = `var d = (data && data.length) ? data[0] : {};
+  const fn = `${offlineFn}var d = (data && data.length) ? data[0] : {};
 function v(k) { var x = d[k]; return (x === undefined || x === null || x === '') ? null : x; }
 function num(k, unit, dec) { var x = Number(v(k)); return v(k) === null || isNaN(x) ? '–' : x.toFixed(dec) + unit; }
 function txt(k) { return v(k) === null ? '–' : String(v(k)); }
-var any = ${JSON.stringify(keys)}.some(function (k) { return v(k) !== null; });
+var keys = ${JSON.stringify(keys)};
+var any = keys.some(function (k) { return v(k) !== null; });
+// Newest update of the shown keys ("<key>|ts" is set by ThingsBoard).
+var last = Math.max.apply(null, keys.map(function (k) { return Number(d[k + '|ts']) || 0; }));
+var off = offlineIn(last);
 var html = '<div class="hc"><div class="hc-head"><span class="hc-title">${title}</span>' +
-  '<span class="hc-role" style="color:${color};background:${color}1F">${role}</span></div>';
+  '<span class="hc-tag"><span class="hc-role hc-on" style="color:${color};background:${color}1F;' + (any ? off : 'animation:none') + '">${role}</span>' +
+  (any ? '<span class="hc-role hc-off" style="' + off + '" title="Last data: ' + new Date(last).toLocaleString() + '">Offline</span>' : '') + '</span></div>';
 if (!any) { return html + '<div class="hc-empty">No data from the device yet</div></div>'; }
+html += '<div class="hc-rows" style="' + off + '">';
 ${rows.map(r => `html += '<div class="hc-row"><span>${r[0]}</span><b>' + (${r[2]}) + '</b></div>';`).join('\n')}
-return html + '</div>';`;
+return html + '</div></div>';`;
   const w = markdown(title, [datasource(aliasId, keys.map(n => key(n)))], fn, cardCss);
   w.config.dropShadow = true;
   return w;
@@ -277,24 +302,24 @@ place(houseCard('House A', 'Producer', C.sun, A.a, [
   ['Production', ['production_w'], "num('production_w', ' W', 1)"],
   ['Light sensor', ['light'], "num('light', '', 0)"],
   ['LED', ['led_on', 'led_mode'], "(txt('led_on') === 'true' ? 'on' : (txt('led_on') === 'false' ? 'off' : '–')) + ' · ' + txt('led_mode')"]
-]), 0, 12, 6, 4);
+]), 0, 13, 6, 4);
 place(houseCard('House B', 'Storage', C.battery, A.b, [
   ['State of charge', ['soc'], "num('soc', ' %', 1)"],
   ['Mode', ['mode'], "txt('mode')"],
   ['Charging', ['charge_w'], "num('charge_w', ' W', 1)"],
   ['Discharging', ['discharge_w'], "num('discharge_w', ' W', 1)"]
-]), 6, 12, 6, 4);
+]), 6, 13, 6, 4);
 place(houseCard('House C', 'Consumer', C.house, A.c, [
   ['Household load', ['consumption_w'], "num('consumption_w', ' W', 1)"],
   ['Car present', ['car_present'], "txt('car_present') === 'true' ? 'yes' : (txt('car_present') === 'false' ? 'no' : '–')"],
   ['Session', ['simulation_status', 'scenario'], "txt('simulation_status') + ' · ' + txt('scenario')"],
   ['EV charge / feed', ['charge_w', 'discharge_w'], "num('charge_w', ' W', 1) + ' / ' + num('discharge_w', ' W', 1)"]
-]), 12, 12, 6, 4);
+]), 12, 13, 6, 4);
 place(houseCard('EV car', 'Vehicle', C.ev, A.car, [
   ['State', ['state'], "txt('state')"],
   ['Reason', ['reason'], "txt('reason')"],
   ['Motors L / R', ['left', 'right'], "txt('left') + ' / ' + txt('right')"]
-]), 18, 12, 6, 4);
+]), 18, 13, 6, 4);
 
 // ---- 5. history ----------------------------------------------------------------------------------
 place(chart('Power flows', A.grid, [
@@ -305,18 +330,18 @@ place(chart('Power flows', A.grid, [
   seriesKey('b_discharge_w', 'Battery discharging', '#65A30D', 'W', 'default', { step: true }),
   seriesKey('c_charge_w', 'EV charging', C.ev, 'W', 'default', { step: true }),
   seriesKey('c_discharge_w', 'EV feeding the house', '#0E7490', 'W', 'default', { step: true })
-], [['default', 'W', 'left', null, null]]), 0, 16, 16, 7);
+], [['default', 'W', 'left', null, null]]), 0, 17, 16, 7);
 place(chart('State of charge', A.grid, [
   seriesKey('b_soc', 'House B battery', C.battery, '%', 'default', { fill: true }),
   seriesKey('c_ev_soc', 'EV battery', C.ev, '%', 'default')
-], [['default', '%', 'left', 0, 100]]), 16, 16, 8, 7);
+], [['default', '%', 'left', 0, 100]]), 16, 17, 8, 7);
 const planStates = [
   { label: 'Discharge', value: -1, sourceType: 'constant', sourceValue: 'discharge' },
   { label: 'Idle', value: 0, sourceType: 'constant', sourceValue: 'idle' },
   { label: 'Charge', value: 1, sourceType: 'constant', sourceValue: 'charge' }
 ];
-place(stateChart('House B decision', A.grid, 'battery_plan', 'Battery plan', C.battery, planStates), 0, 23, 12, 5);
-place(stateChart('EV decision', A.grid, 'ev_plan', 'EV plan', C.ev, planStates), 12, 23, 12, 5);
+place(stateChart('House B decision', A.grid, 'battery_plan', 'Battery plan', C.battery, planStates), 0, 24, 12, 5);
+place(stateChart('EV decision', A.grid, 'ev_plan', 'EV plan', C.ev, planStates), 12, 24, 12, 5);
 
 // ---- dashboard -----------------------------------------------------------------------------------
 const dashboard = {
